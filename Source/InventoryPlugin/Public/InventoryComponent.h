@@ -52,23 +52,25 @@ public:
 
 	// Key functionality
 
+	bool CheckMaxSlotsHit();
+
 	bool MakeNewSlot(int QuantityToAdd, FItemRowData* Row, const FDataTableRowHandle& Handle);
 
 	UFUNCTION( BlueprintCallable)
 	bool AddItemToInventory(const FDataTableRowHandle& ItemHandle, int QuantityToAdd);
 
 	UFUNCTION(BlueprintCallable)
-	bool RemoveItemFromInventory(FName Row, UDataTable* Table);
+	bool RemoveItemFromInventory(const FDataTableRowHandle& ItemHandle, int index);
 
 	/*UFUNCTION(BlueprintCallable)
 	void InstantiateDroppedObject(FName Row, UDataTable* Table);*/
 	
-	// Debugging Functions
+	/*Debugger funcs*/
 
 	UFUNCTION( BlueprintCallable )
 	void DebugPrintItemsStored();
 
-	// Getter functions
+	/*Getter functions*/
 	
 	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
 	float GetCurrentValue();
@@ -81,10 +83,19 @@ public:
 
 	FItemRowData* GetHandleData(const FDataTableRowHandle& Handle) const;
 
-private:
 	
+
+	/*Delegates*/
+
+
+
+private:
+	/*Containers*/
+
 	TArray<FInventorySlot> InventoryArray {};
 
+
+	/*Variables*/
 	UPROPERTY()
 	float NetInventoryValue;
 	
@@ -93,10 +104,4 @@ private:
 
 	bool AllSlotsFilled = false;
 	
-public:
-	
-	UPROPERTY(EditAnywhere, Category = "Inventory Details")
-	TObjectPtr<UDataTable> ItemsTable = nullptr;
-
-
 };

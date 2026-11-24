@@ -19,34 +19,27 @@ AItemActor::AItemActor()
 	Box->SetGenerateOverlapEvents(true);
 	Box->SetupAttachment(RootComponent);
 
-	if (ItemRowHandle.DataTable != nullptr)
-	{
-		FItemRowData* Row = ItemRowHandle.DataTable->FindRow<FItemRowData>(ItemRowHandle.RowName, TEXT("Retrieving Row"));
-		
-		if (Row != nullptr)
-		{
-			MaxStackQuantity = Row->MaxStackHeight;
-			CurrentStack = rand() % MaxStackQuantity;
-		}
-	}
 }
 
 // Called when the game starts or when spawned
 void AItemActor::BeginPlay()
 {
-	
 	Super::BeginPlay();
 	
+	FItemRowData* RowData = ItemRowHandle.GetRow<FItemRowData>(TEXT("professionl"));
 
-	FString Message = "Max stack quantity of item: ";
-	Message.AppendInt(MaxStackQuantity);
-	GEngine->AddOnScreenDebugMessage(INDEX_NONE, 2.0f, FColor::Black, Message);
+	if (RowData != nullptr)
+	{
+		MaxStackQuantity = RowData->MaxStackHeight;
+		CurrentStack = rand() % (MaxStackQuantity - 1 + 1) + 1;
 
-	FString Message2 = "Max stack quantity of item: ";
-	Message2.AppendInt(CurrentStack);
-	GEngine->AddOnScreenDebugMessage(INDEX_NONE, 2.0f, FColor::Black, Message2);
+		FString Message = "Current stack quantity of item: ";
+		Message.Append(RowData->ItemID + " , " );
+		Message.AppendInt(CurrentStack);
+		GEngine->AddOnScreenDebugMessage(INDEX_NONE, 2.0f, FColor::Black, Message);
+	}
 }
-
+ 
 // Called every frame
 void AItemActor::Tick(float DeltaTime)
 {
