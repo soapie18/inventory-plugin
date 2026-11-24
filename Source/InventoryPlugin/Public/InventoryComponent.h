@@ -9,12 +9,16 @@
 #include "InventoryComponent.generated.h"
 
 
-USTRUCT()
+USTRUCT(Blueprintable)
 struct FInventorySlot 
 {
 	GENERATED_BODY()
 public:
-	const FItemRowData* ItemData = nullptr;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (RowType = "ItemRowData"))
+	FDataTableRowHandle Handle;
+	
+	FItemRowData* RowData;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 Quantity = 0;
 	
 	/*FInventorySlot(int32 Q, const FItemRowData* DataPtr)
@@ -48,10 +52,10 @@ public:
 
 	// Key functionality
 
-	bool MakeNewSlot(int QuantityToAdd, FItemRowData* Row);
+	bool MakeNewSlot(int QuantityToAdd, FItemRowData* Row, const FDataTableRowHandle& Handle);
 
-	UFUNCTION( BlueprintCallable )
-	bool AddItemToInventory(FName Row, UDataTable* Table, int QuantityToAdd);
+	UFUNCTION( BlueprintCallable)
+	bool AddItemToInventory(const FDataTableRowHandle& ItemHandle, int QuantityToAdd);
 
 	UFUNCTION(BlueprintCallable)
 	bool RemoveItemFromInventory(FName Row, UDataTable* Table);
@@ -75,7 +79,7 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
 	int GetTotalArrayItemsQuantity();
 
-
+	FItemRowData* GetHandleData(const FDataTableRowHandle& Handle) const;
 
 private:
 	

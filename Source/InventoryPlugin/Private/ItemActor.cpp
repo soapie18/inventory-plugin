@@ -35,7 +35,6 @@ AItemActor::AItemActor()
 void AItemActor::BeginPlay()
 {
 	
-	
 	Super::BeginPlay();
 	
 

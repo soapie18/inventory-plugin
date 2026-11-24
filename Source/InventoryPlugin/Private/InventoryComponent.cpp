@@ -44,7 +44,7 @@ float UInventoryComponent::GetCurrentValue()
 
 	for (const FInventorySlot& Slot : InventoryArray)
 	{
-		TotalValue += Slot.ItemData->ItemValue;
+		TotalValue += Slot.RowData->ItemValue;
 	}
 
 	return TotalValue;
@@ -67,10 +67,21 @@ int UInventoryComponent::GetTotalArrayItemsQuantity()
 	return TotalQuantity;
 }
 
+FItemRowData* UInventoryComponent::GetHandleData(const FDataTableRowHandle& Handle) const
+{
+	FItemRowData* Data = Handle.GetRow<FItemRowData>(TEXT("Retrieving Data from Handle"));
+	return Data;
+}
+
 
 // Key Functionality
 
-bool UInventoryComponent::MakeNewSlot(int QuantityToAdd, FItemRowData* Row)
+
+//TODO: Fire delegate at all relevant update points for UI to update.
+
+
+
+bool UInventoryComponent::MakeNewSlot(int QuantityToAdd, FItemRowData* Row, const FDataTableRowHandle& Handle)
 {
 	bool AllAdded = false;
 
@@ -81,7 +92,8 @@ bool UInventoryComponent::MakeNewSlot(int QuantityToAdd, FItemRowData* Row)
 		{
 			FInventorySlot Stack;
 			Stack.Quantity = QuantityToAdd;
-			Stack.ItemData = Row;
+			Stack.RowData = Row;
+			Stack.Handle = Handle;
 
 			AllAdded = true;
 
@@ -94,7 +106,8 @@ bool UInventoryComponent::MakeNewSlot(int QuantityToAdd, FItemRowData* Row)
 		{
 			FInventorySlot Stack;
 			Stack.Quantity = Row->MaxStackHeight;
-			Stack.ItemData = Row;
+			Stack.RowData = Row;
+			Stack.Handle = Handle;
 
 			QuantityToAdd -= Row->MaxStackHeight;
 
@@ -104,7 +117,7 @@ bool UInventoryComponent::MakeNewSlot(int QuantityToAdd, FItemRowData* Row)
 				return AllAdded;
 			}
 
-			AllAdded = MakeNewSlot(QuantityToAdd, Row);
+			AllAdded = MakeNewSlot(QuantityToAdd, Row, Handle);
 
 			if (!AllAdded)
 			{
@@ -127,8 +140,9 @@ bool UInventoryComponent::MakeNewSlot(int QuantityToAdd, FItemRowData* Row)
 	}
 }
 
+/*bool UInventoryComponent::AddItemToInventory(FName RowName, UDataTable* Table, int QuantityToAdd)*/
 
-bool UInventoryComponent::AddItemToInventory(FName RowName, UDataTable* Table, int QuantityToAdd)
+bool UInventoryComponent::AddItemToInventory(const FDataTableRowHandle& ItemHandle, int QuantityToAdd)
 {
 	//Make a delegate that notifies UI of what index has been added to  and pass the index  as a parameter.
 	if (AllSlotsFilled)
@@ -140,44 +154,44 @@ bool UInventoryComponent::AddItemToInventory(FName RowName, UDataTable* Table, i
 		return false;
 	}
 
-	if (Table == nullptr)
-	{
-		GEngine->AddOnScreenDebugMessage(INDEX_NONE, 2.0f, FColor::Green, TEXT("Table Null Ptr"));
-		return false;
-	}
-	
-	FItemRowData* Row = Table->FindRow<FItemRowData>(RowName, TEXT("Item Lookup"));
 
-	if (Row == nullptr)
+	FItemRowData* RowData = GetHandleData(ItemHandle);
+
+
+	if (RowData == nullptr)
 	{
 		GEngine->AddOnScreenDebugMessage(INDEX_NONE, 2.0f, FColor::Green, TEXT("Row Null Ptr"));
 		return false;
 	}
+
+	int indexTracker = 0;
 	
 	for (FInventorySlot& Slot : InventoryArray)
 	{
 		bool AllQuantityAdded = false;
 
 		//Is there an existing slot, and does it have space?
-		if (Slot.ItemData->ItemID == Row->ItemID && Slot.Quantity <= Slot.ItemData->MaxStackHeight)
+		if (Slot.RowData->ItemID == RowData->ItemID && Slot.Quantity <= Slot.RowData->MaxStackHeight)
 		{
 			//Finding the difference between the current stack height and the max stack height, and subtracting
 			//this from amount left to allocate to the inventory. Figuring out how much quantity we should add to the stack found.
 
-			int Difference = Slot.ItemData->MaxStackHeight - Slot.Quantity;
+			int Difference = Slot.RowData->MaxStackHeight - Slot.Quantity;
 
 			if (Difference >= QuantityToAdd)
 			{
 				Slot.Quantity += QuantityToAdd;
 
 				AllQuantityAdded = true;
+
+				//Fire delegate here to make UI update itself with quantity changes.
 				
 				return AllQuantityAdded;
 			}
 
 			//Quantity left to add was larger than space in found slot so set the slot to max and track how much we have left to add to yet another slot.
-			QuantityToAdd -= Slot.ItemData->MaxStackHeight - Slot.Quantity;
-			Slot.Quantity = Slot.ItemData->MaxStackHeight;
+			QuantityToAdd -= Slot.RowData->MaxStackHeight - Slot.Quantity;
+			Slot.Quantity = Slot.RowData->MaxStackHeight;
 			
 			//Exit the function if we are at 0 - is this necessary? because of difference >= check earlier? will keep for now.
 			if (QuantityToAdd <= 0)
@@ -188,14 +202,14 @@ bool UInventoryComponent::AddItemToInventory(FName RowName, UDataTable* Table, i
 			//Using the leftovers and making a new stack holding that quantity if possible. This function calls itself within,
 			//so that enough slots are made to hold all the quanitity given to it. If max slots is hit it will instead drop the
 			//excess.
-			AllQuantityAdded = MakeNewSlot(QuantityToAdd, Row);
+			AllQuantityAdded = MakeNewSlot(QuantityToAdd, RowData, ItemHandle);
 
 			return AllQuantityAdded;
 		}
 
 		else
 		{
-			AllQuantityAdded = MakeNewSlot(QuantityToAdd, Row);
+			AllQuantityAdded = MakeNewSlot(QuantityToAdd, RowData, ItemHandle);
 
 			return AllQuantityAdded;
 		}
@@ -229,7 +243,7 @@ void UInventoryComponent::DebugPrintItemsStored()
 	
 	for (const FInventorySlot& Slot : InventoryArray)
 	{
-		Message.Append(Slot.ItemData->ItemDisplayName.ToString() + " : ");
+		Message.Append(Slot.RowData->ItemDisplayName.ToString() + " : ");
 		Message.AppendInt(Slot.Quantity);
 		Message.Append(", ");
 		
