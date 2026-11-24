@@ -19,20 +19,23 @@ AItemActor::AItemActor()
 	Box->SetGenerateOverlapEvents(true);
 	Box->SetupAttachment(RootComponent);
 
-	FItemRowData* Row = ItemRowHandle.DataTable->FindRow<FItemRowData>(ItemRowHandle.RowName, TEXT("Retrieving Row"));
-
-	if (Row != nullptr)
+	if (ItemRowHandle.DataTable != nullptr)
 	{
-		MaxStackQuantity = Row->MaxStackHeight;
+		FItemRowData* Row = ItemRowHandle.DataTable->FindRow<FItemRowData>(ItemRowHandle.RowName, TEXT("Retrieving Row"));
+		
+		if (Row != nullptr)
+		{
+			MaxStackQuantity = Row->MaxStackHeight;
+			CurrentStack = rand() % MaxStackQuantity;
+		}
 	}
-	
-	CurrentStack = rand() % MaxStackQuantity;
-
 }
 
 // Called when the game starts or when spawned
 void AItemActor::BeginPlay()
 {
+	
+	
 	Super::BeginPlay();
 	
 

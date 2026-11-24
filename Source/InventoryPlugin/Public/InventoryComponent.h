@@ -16,14 +16,12 @@ struct FInventorySlot
 public:
 	const FItemRowData* ItemData = nullptr;
 	int32 Quantity = 0;
-
-	FInventorySlot();
-
-	FInventorySlot(int32 Q, FItemRowData* DataPtr)
+	
+	/*FInventorySlot(int32 Q, const FItemRowData* DataPtr)
 	{
 		Quantity = Q;
 		ItemData = DataPtr;
-	}
+	}*/
 
 }; 
 

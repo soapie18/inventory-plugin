@@ -79,7 +79,9 @@ bool UInventoryComponent::MakeNewSlot(int QuantityToAdd, FItemRowData* Row)
 		//Make a slot with up to the max allowed quantity (if quantity to add does not exceed max).
 		if (QuantityToAdd <= Row->MaxStackHeight)
 		{
-			FInventorySlot Stack(QuantityToAdd, Row);
+			FInventorySlot Stack;
+			Stack.Quantity = QuantityToAdd;
+			Stack.ItemData = Row;
 
 			AllAdded = true;
 
@@ -90,8 +92,9 @@ bool UInventoryComponent::MakeNewSlot(int QuantityToAdd, FItemRowData* Row)
 		//and then call this function again to go through the process of creating a slot with the right quantity in it next time.
 		else
 		{
-			FInventorySlot Stack(Row->MaxStackHeight, Row);
-
+			FInventorySlot Stack;
+			Stack.Quantity = Row->MaxStackHeight;
+			Stack.ItemData = Row;
 
 			QuantityToAdd -= Row->MaxStackHeight;
 
@@ -127,6 +130,7 @@ bool UInventoryComponent::MakeNewSlot(int QuantityToAdd, FItemRowData* Row)
 
 bool UInventoryComponent::AddItemToInventory(FName RowName, UDataTable* Table, int QuantityToAdd)
 {
+	//Make a delegate that notifies UI of what index has been added to  and pass the index  as a parameter.
 	if (AllSlotsFilled)
 	{
 		GEngine->AddOnScreenDebugMessage(INDEX_NONE, 2.0f, FColor::Blue, TEXT("Inventory is full"));
