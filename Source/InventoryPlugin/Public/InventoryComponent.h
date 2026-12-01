@@ -17,7 +17,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (RowType = "ItemRowData"))
 	FDataTableRowHandle Handle;
 	
-	FItemRowData* RowData;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 Quantity = 0;
 	
@@ -28,9 +27,6 @@ public:
 	}*/
 
 }; 
-
-
-
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class INVENTORYPLUGIN_API UInventoryComponent : public UActorComponent
@@ -62,7 +58,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
 	bool RemoveItemFromInventory(const FDataTableRowHandle& ItemHandle, int index);
 
-	/*UFUNCTION(BlueprintCallable)
+	/*UFUNCTION()
 	void InstantiateDroppedObject(FName Row, UDataTable* Table);*/
 	
 	/*Debugger funcs*/
@@ -82,9 +78,9 @@ public:
 	int GetTotalArrayItemsQuantity();
 
 	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
-	const FDataTableRowHandle GetDataAtIndex(int index);
+	const FDataTableRowHandle GetHandleAtIndex(int index);
 
-	FItemRowData* GetHandleData(const FDataTableRowHandle& Handle) const;
+	FItemRowData* GetHandleData(const FDataTableRowHandle& Handle);
 
 	
 

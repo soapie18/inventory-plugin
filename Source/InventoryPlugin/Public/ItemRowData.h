@@ -6,7 +6,7 @@
 #include "EItemCategory.h"
 #include "ItemRowData.generated.h"
 
-USTRUCT(BlueprintType)
+USTRUCT(BlueprintType, Blueprintable)
 struct FItemRowData : public FTableRowBase
 {
 	GENERATED_BODY()
