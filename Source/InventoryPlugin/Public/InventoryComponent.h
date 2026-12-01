@@ -56,10 +56,10 @@ public:
 
 	bool MakeNewSlot(int QuantityToAdd, FItemRowData* Row, const FDataTableRowHandle& Handle);
 
-	UFUNCTION( BlueprintCallable)
+	UFUNCTION( BlueprintCallable, Category = "Inventory")
 	bool AddItemToInventory(const FDataTableRowHandle& ItemHandle, int QuantityToAdd);
 
-	UFUNCTION(BlueprintCallable)
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
 	bool RemoveItemFromInventory(const FDataTableRowHandle& ItemHandle, int index);
 
 	/*UFUNCTION(BlueprintCallable)
@@ -80,6 +80,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
 	int GetTotalArrayItemsQuantity();
+
+	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
+	const FDataTableRowHandle GetDataAtIndex(int index);
 
 	FItemRowData* GetHandleData(const FDataTableRowHandle& Handle) const;
 

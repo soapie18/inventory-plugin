@@ -67,6 +67,11 @@ int UInventoryComponent::GetTotalArrayItemsQuantity()
 	return TotalQuantity;
 }
 
+const FDataTableRowHandle UInventoryComponent::GetDataAtIndex(int index)
+{
+	return InventoryArray[index].Handle;
+}
+
 FItemRowData* UInventoryComponent::GetHandleData(const FDataTableRowHandle& Handle) const
 {
 	FItemRowData* Data = Handle.GetRow<FItemRowData>(TEXT("Retrieving Data from Handle"));
