@@ -66,7 +66,7 @@ public:
 	UFUNCTION( BlueprintCallable )
 	void DebugPrintItemsStored();
 
-	/*Getter functions*/
+	/*Getter & Helper functions*/
 	
 	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
 	float GetCurrentValue();
@@ -82,6 +82,8 @@ public:
 
 	FItemRowData* GetHandleData(const FDataTableRowHandle& Handle);
 
+	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
+	const int GetMaxSlots();
 	
 
 	/*Delegates*/

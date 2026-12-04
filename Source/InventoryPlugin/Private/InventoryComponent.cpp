@@ -34,7 +34,7 @@ void UInventoryComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 }
 
 
-// Getters
+// Getters & Helpers
 
 
 
@@ -79,6 +79,12 @@ FItemRowData* UInventoryComponent::GetHandleData(const FDataTableRowHandle& Hand
 	FItemRowData* Data = Handle.GetRow<FItemRowData>(TEXT("Retrieving Data from Handle"));
 	return Data;
 }
+
+const int UInventoryComponent::GetMaxSlots()
+{
+	return MaxInventorySlots;
+}
+
 
 
 // Key Functionality
