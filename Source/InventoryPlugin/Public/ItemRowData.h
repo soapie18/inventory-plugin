@@ -28,7 +28,7 @@ public:
 	float MaxStackHeight;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	TObjectPtr<UTexture2D> ItemIcon = nullptr;;
+	TObjectPtr<UTexture2D> ItemIcon = nullptr;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TObjectPtr<UStaticMesh> ItemMesh = nullptr;

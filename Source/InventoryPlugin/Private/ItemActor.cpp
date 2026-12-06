@@ -26,17 +26,12 @@ void AItemActor::BeginPlay()
 {
 	Super::BeginPlay();
 	
-	FItemRowData* RowData = ItemRowHandle.GetRow<FItemRowData>(TEXT("professionl"));
+	FItemRowData* RowData = ItemRowHandle.GetRow<FItemRowData>(TEXT("Item Lookup"));
 
 	if (RowData != nullptr)
 	{
 		MaxStackQuantity = RowData->MaxStackHeight;
 		CurrentStack = rand() % (MaxStackQuantity - 1 + 1) + 1;
-
-		FString Message = "Current stack quantity of item: ";
-		Message.Append(RowData->ItemID + " , " );
-		Message.AppendInt(CurrentStack);
-		GEngine->AddOnScreenDebugMessage(INDEX_NONE, 2.0f, FColor::Black, Message);
 	}
 }
  

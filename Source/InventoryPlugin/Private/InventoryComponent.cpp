@@ -20,8 +20,16 @@ void UInventoryComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// ...
-
+	InventoryMap.Empty();
+	
+	for (int i = 0; i < MaxInventorySlots; i++)
+	{
+		InventoryMap.Add(i, nullptr);
+	}
+	
+	FString Message = "Display Map has keys: ";
+	Message.AppendInt(InventoryMap.Num());
+	DebugPrintAMessage(Message);
 }
 
 
@@ -33,10 +41,64 @@ void UInventoryComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	// ...
 }
 
-
 // Getters & Helpers
 
+bool UInventoryComponent::IsDisplayMapValueNull(int Index)
+{
+	if (InventoryMap.Find(Index) == nullptr)
+	{
+		DebugPrintAMessage("The key did not exist in the map");
+		return false;
+	}
+	
+	 if (*InventoryMap.Find(Index) == nullptr)
+	 {
+		 return true;
+	 }
 
+	 else
+	 {
+		 return false;
+	 }
+}
+
+/*UInventoryComponent::GetArrayValueStoredAtKey(int IntegerKey)
+{
+	
+}*/
+
+const FItemRowData* UInventoryComponent::GetHandleData(const FDataTableRowHandle& Handle)
+{
+	FItemRowData* Data = Handle.GetRow<FItemRowData>(TEXT("Retrieving Data from Handle"));
+	return Data;
+}
+
+int UInventoryComponent::GetQuantityAtKey(int IntegerKey)
+{
+	if (InventoryMap.Find(IntegerKey) == nullptr)
+	{
+		return 0;
+	}
+	
+	const auto ValueAtKey = *InventoryMap.Find(IntegerKey);
+		
+	return ValueAtKey->Quantity;
+	
+}
+
+FDataTableRowHandle UInventoryComponent::GetHandleAtKey(int IntegerKey)
+{
+	if (InventoryMap.Find(IntegerKey) == nullptr)
+	{
+		return FDataTableRowHandle();
+	}
+	
+	const auto ValueAtKey = *InventoryMap.Find(IntegerKey);
+		
+	return ValueAtKey->Handle;
+	
+	
+}
 
 float UInventoryComponent::GetCurrentValue()
 {
@@ -46,13 +108,13 @@ float UInventoryComponent::GetCurrentValue()
 	{
 		const FItemRowData* SlotData = GetHandleData(Slot.Handle);
 		
-		TotalValue += SlotData->ItemValue;
+		TotalValue += SlotData->ItemValue * Slot.Quantity;
 	}
 
 	return TotalValue;
 }
 
-int UInventoryComponent::GetNumberOfStacks()
+int UInventoryComponent::GetInventoryArrayLength()
 {
 	return InventoryArray.Num();
 }
@@ -69,15 +131,25 @@ int UInventoryComponent::GetTotalArrayItemsQuantity()
 	return TotalQuantity;
 }
 
-const FDataTableRowHandle UInventoryComponent::GetHandleAtIndex(int index)
+/* Gets the FItemRowData from a handle and coverts this into a struct that can be passed out to UI BPs to be broken */
+const FSlotDisplayData UInventoryComponent::GetDataForUIDisplay(const FDataTableRowHandle& Handle) 
 {
-	return InventoryArray[index].Handle;
-}
-
-FItemRowData* UInventoryComponent::GetHandleData(const FDataTableRowHandle& Handle) 
-{
-	FItemRowData* Data = Handle.GetRow<FItemRowData>(TEXT("Retrieving Data from Handle"));
-	return Data;
+	const FItemRowData* Data = GetHandleData(Handle);	
+	
+	if (Data == nullptr)
+	{
+		FSlotDisplayData SlotOutputNull;
+		SlotOutputNull.DisplayName = FText::GetEmpty();
+		SlotOutputNull.ValueOfItem = 0;
+		SlotOutputNull.Icon = nullptr;
+		return SlotOutputNull;
+	}
+	
+	FSlotDisplayData SlotOutput;
+	SlotOutput.DisplayName = Data->ItemDisplayName;
+	SlotOutput.ValueOfItem = Data->ItemValue;
+	SlotOutput.Icon = Data->ItemIcon;
+	return SlotOutput;	
 }
 
 const int UInventoryComponent::GetMaxSlots()
@@ -89,9 +161,43 @@ const int UInventoryComponent::GetMaxSlots()
 
 // Key Functionality
 
+//i want to loop through my entire map, which consists of max possible slots, and get them in date with the array. this will shift everything into the first possible map keys so would revert drag and drop stuff.
+//probably best used for like after sorting, after picking up. After dropping may require some fancier stuff?
+//later when i do drag and drop i might need to extend or change this approach. how to preserve any order changes in map?
+//also this will bug tf out if i exceed max poss slots which is currently possible :(
 
-//TODO: Fire delegate at all relevant update points for UI to update.
+void UInventoryComponent::AlignKeyWithArrayIndex(int IntegerKey, int Index)
+{
+	auto ValueAtKey = InventoryMap.Find(IntegerKey);
+	
+	if (ValueAtKey == nullptr)
+	{
+		return;
+	}
+	
+	*ValueAtKey = &InventoryArray[Index]; 
+}
 
+void UInventoryComponent::AlignMapWithArray()
+{
+	for (int i = 0; i < InventoryMap.Num(); i++)
+	{
+		if (i > InventoryArray.Num() - 1)
+		{
+			InventoryMap[i] = nullptr;
+			continue;
+		}
+		
+		AlignKeyWithArrayIndex(i, i);
+	}
+}
+
+const void UInventoryComponent::FireInventoryChanged()
+{
+	OnInventoryChanged.Broadcast();
+	
+	GEngine->AddOnScreenDebugMessage(INDEX_NONE, 2.0f, FColor::Blue, TEXT("OnInventoryChanged Fired"));
+}
 
 bool UInventoryComponent::CheckMaxSlotsHit()
 {
@@ -99,12 +205,12 @@ bool UInventoryComponent::CheckMaxSlotsHit()
 }
 
 
-bool UInventoryComponent::MakeNewSlot(int QuantityToAdd, FItemRowData* Row, const FDataTableRowHandle& Handle)
+bool UInventoryComponent::MakeNewArraySlot(int QuantityToAdd, const FItemRowData* Row, const FDataTableRowHandle& Handle)
 {
 	bool AllAdded = false;
 
 
-	//Make a slot with up to the max allowed quantity (if quantity to add does not exceed max).
+	/* Make a slot with up to the max allowed quantity (if quantity to add does not exceed max) */
 	if (QuantityToAdd <= Row->MaxStackHeight)
 	{
 
@@ -120,12 +226,17 @@ bool UInventoryComponent::MakeNewSlot(int QuantityToAdd, FItemRowData* Row, cons
 		}
 
 		AllAdded = true;
+		
+		AlignMapWithArray();
+
+		/* Fire delegate - UI will bind to this */
+		FireInventoryChanged();
 
 		return AllAdded;
 	}
 
-	//If quantity to add exceeds max, make a slot with max value, subtract this from left to add, 
-	//and then call this function again to go through the process of creating a slot with the right quantity in it next time.
+	/* If quantity to add exceeds max, make a slot with max value, subtract this from left to add, 
+	and then call this function again to go through the process of creating a slot with the right quantity in it next time */
 	else
 	{
 		FInventorySlot Stack;
@@ -144,12 +255,18 @@ bool UInventoryComponent::MakeNewSlot(int QuantityToAdd, FItemRowData* Row, cons
 		if (QuantityToAdd <= 0)
 		{
 			AllAdded = true;
+			
+			AlignMapWithArray();
+
+			/* Fire delegate - UI will bind to this */
+			FireInventoryChanged();
+
 			return AllAdded;
 		}
 
 		if (!AllSlotsFilled)
 		{
-			AllAdded = MakeNewSlot(QuantityToAdd, Row, Handle);
+			AllAdded = MakeNewArraySlot(QuantityToAdd, Row, Handle);
 		}
 
 
@@ -162,7 +279,7 @@ bool UInventoryComponent::MakeNewSlot(int QuantityToAdd, FItemRowData* Row, cons
 			GEngine->AddOnScreenDebugMessage(INDEX_NONE, 2.0f, FColor::Blue, Message);
 
 
-			//TODO: Drop excess or emit delegate to do so? idk
+			//TODO: Drop excess by spawning actor
 		}
 
 		return AllAdded;
@@ -172,10 +289,10 @@ bool UInventoryComponent::MakeNewSlot(int QuantityToAdd, FItemRowData* Row, cons
 
 
 
-bool UInventoryComponent::AddItemToInventory(const FDataTableRowHandle& ItemHandle, int QuantityToAdd)
+bool UInventoryComponent::AddItemToInventoryArray(const FDataTableRowHandle& ItemHandle, int QuantityToAdd)
 {
 
-	FItemRowData* RowData = GetHandleData(ItemHandle);
+	const FItemRowData* RowData = GetHandleData(ItemHandle);
 
 
 	if (RowData == nullptr)
@@ -213,20 +330,21 @@ bool UInventoryComponent::AddItemToInventory(const FDataTableRowHandle& ItemHand
 
 				AllQuantityAdded = true;
 
-				//Fire delegate here to make UI update itself with quantity changes.
+				/* Fire delegate - UI will bind to this */
+				FireInventoryChanged();
 
 				return AllQuantityAdded;
 			}
 
 			else
 			{
-				//Quantity left to add was larger than space in found slot so set the slot to max and track how much we have left to add to yet another slot.
+				/* Quantity left to add was larger than space in found slot so set the slot to max and track how much we have left to add to yet another slot */
 				QuantityToAdd -= Difference;
 				Slot.Quantity = SlotData->MaxStackHeight;
 
 				if (!AllSlotsFilled)
 				{
-					AllQuantityAdded = MakeNewSlot(QuantityToAdd, RowData, ItemHandle);
+					AllQuantityAdded = MakeNewArraySlot(QuantityToAdd, RowData, ItemHandle);
 
 					return AllQuantityAdded;
 				}
@@ -238,32 +356,42 @@ bool UInventoryComponent::AddItemToInventory(const FDataTableRowHandle& ItemHand
 		else
 		{
 
-			AllQuantityAdded = MakeNewSlot(QuantityToAdd, RowData, ItemHandle);
+			AllQuantityAdded = MakeNewArraySlot(QuantityToAdd, RowData, ItemHandle);
 
 			return AllQuantityAdded;
 		}
 	}
 
-	AllQuantityAdded = MakeNewSlot(QuantityToAdd, RowData, ItemHandle);
+	AllQuantityAdded = MakeNewArraySlot(QuantityToAdd, RowData, ItemHandle);
 
 	return AllQuantityAdded;
 
 }
 
-//TODO: Make it and then Upgrade with quanitity to drop
+//TODO: Make it and then Upgrade with quanitity to drop once i have a way to actually get player to input this value in UI side
 
-bool UInventoryComponent::RemoveItemFromInventory(const FDataTableRowHandle& ItemHandle, int index)
+bool UInventoryComponent::RemoveItemFromInventoryArray(const FDataTableRowHandle& ItemHandle, int Index)
 {
-	FItemRowData* Row = GetHandleData(ItemHandle);
+	const FItemRowData* Row = GetHandleData(ItemHandle);
 
 	if (Row == nullptr)
 	{
 		return false;
 	}
+	
+	if (Index < InventoryArray.Num())
+	{
+		InventoryArray.RemoveAtSwap(Index);
+		
+		return true;
+	}
+	
 	return false;
 }
 
-// Output funcs
+
+
+// Debug funcs
 
 void UInventoryComponent::DebugPrintItemsStored()
 {
@@ -277,8 +405,44 @@ void UInventoryComponent::DebugPrintItemsStored()
 		Message.AppendInt(Slot.Quantity);
 		Message.Append(", ");
 
-		GEngine->AddOnScreenDebugMessage(INDEX_NONE, 2.0f, FColor::Green, Message);
+		GEngine->AddOnScreenDebugMessage(2, 2.0f, FColor::Green, Message);
 	}
+}
+
+void UInventoryComponent::DebugPrintMapElements()
+{
+	FString Message;
+
+	for (auto& Member : InventoryMap)
+	{
+		if (Member.Value == nullptr)
+		{
+			Message.AppendInt(Member.Key);
+			Message.Append(" : ");
+			Message.Append("No Data, ");
+			GEngine->AddOnScreenDebugMessage(1, 10.0f, FColor::Purple, Message);
+			
+			continue;
+		}
+		
+		const FItemRowData* ElemData = GetHandleData(Member.Value->Handle);
+		
+		if (ElemData == nullptr)
+		{
+			continue;
+		}
+	
+		Message.AppendInt(Member.Key);
+		Message.Append(" : ");
+		Message.Append(ElemData->ItemID);
+		Message.Append(", ");
+		GEngine->AddOnScreenDebugMessage(1, 10.0f, FColor::Purple, Message);
+	}
+}
+
+void UInventoryComponent::DebugPrintAMessage(const FString& Message)
+{
+	GEngine->AddOnScreenDebugMessage(INDEX_NONE, 10.0f, FColor::Green, Message);
 }
 
 
