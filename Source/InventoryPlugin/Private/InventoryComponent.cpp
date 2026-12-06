@@ -368,20 +368,27 @@ bool UInventoryComponent::AddItemToInventoryArray(const FDataTableRowHandle& Ite
 
 }
 
-//TODO: Make it and then Upgrade with quanitity to drop once i have a way to actually get player to input this value in UI side
+//TODO: Upgrade with quanitity to drop once i have a way to actually get player to input this value in UI side, deduct quantity from stack or drop whole stack depending on input val
 
-bool UInventoryComponent::RemoveItemFromInventoryArray(const FDataTableRowHandle& ItemHandle, int Index)
+bool UInventoryComponent::RemoveItemFromInventoryArray(int Index)
 {
-	const FItemRowData* Row = GetHandleData(ItemHandle);
-
-	if (Row == nullptr)
+	auto ValueAtKey = InventoryMap.Find(Index);
+		
+	if (ValueAtKey == nullptr)
 	{
+		DebugPrintAMessage("Tried to access a map key that doesn't exist when removing from inventory");
 		return false;
 	}
 	
-	if (Index < InventoryArray.Num())
+	FInventorySlot* InventorySlotPtr = *ValueAtKey;
+	
+	if (InventorySlotPtr != nullptr)
 	{
-		InventoryArray.RemoveAtSwap(Index);
+		const FInventorySlot& SlotToRemove = *InventorySlotPtr;
+		
+		InventoryArray.RemoveAt(Index);
+		
+		AlignMapWithArray();
 		
 		return true;
 	}
@@ -405,7 +412,7 @@ void UInventoryComponent::DebugPrintItemsStored()
 		Message.AppendInt(Slot.Quantity);
 		Message.Append(", ");
 
-		GEngine->AddOnScreenDebugMessage(2, 2.0f, FColor::Green, Message);
+		GEngine->AddOnScreenDebugMessage(2, 10.0f, FColor::Green, Message);
 	}
 }
 

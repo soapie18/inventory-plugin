@@ -73,7 +73,7 @@ public:
 	bool AddItemToInventoryArray(const FDataTableRowHandle& ItemHandle, int QuantityToAdd);
 
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
-	bool RemoveItemFromInventoryArray(const FDataTableRowHandle& ItemHandle, int Index);
+	bool RemoveItemFromInventoryArray(int Index);
 	
 	void AlignKeyWithArrayIndex(int IntegerKey, int Index);
 	
@@ -136,7 +136,6 @@ public:
 
 private:
 	// Containers
-	UPROPERTY()
 	TArray<FInventorySlot> InventoryArray {};
 	
 	TMap<int, FInventorySlot*> InventoryMap {};
