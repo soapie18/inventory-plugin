@@ -178,6 +178,11 @@ void UInventoryComponent::AlignKeyWithArrayIndex(int IntegerKey, int Index)
 	*ValueAtKey = &InventoryArray[Index]; 
 }
 
+void UInventoryComponent::SetMapKeyToNull(int IntegerKey)
+{
+	InventoryMap[IntegerKey] = nullptr;
+}
+
 void UInventoryComponent::AlignMapWithArray()
 {
 	for (int i = 0; i < InventoryMap.Num(); i++)
@@ -217,8 +222,11 @@ bool UInventoryComponent::MakeNewArraySlot(int QuantityToAdd, const FItemRowData
 		FInventorySlot Stack;
 		Stack.Quantity = QuantityToAdd;
 		Stack.Handle = Handle;
+		Stack.IndexInArray = InventoryArray.Num();
 
 		InventoryArray.Add(Stack);
+
+		
 
 		if (CheckMaxSlotsHit())
 		{
@@ -242,8 +250,10 @@ bool UInventoryComponent::MakeNewArraySlot(int QuantityToAdd, const FItemRowData
 		FInventorySlot Stack;
 		Stack.Quantity = Row->MaxStackHeight;
 		Stack.Handle = Handle;
+		Stack.IndexInArray = InventoryArray.Num();
 
 		InventoryArray.Add(Stack);
+
 
 		if (CheckMaxSlotsHit())
 		{
@@ -384,12 +394,18 @@ bool UInventoryComponent::RemoveItemFromInventoryArray(int Index)
 	
 	if (InventorySlotPtr != nullptr)
 	{
-		const FInventorySlot& SlotToRemove = *InventorySlotPtr;
+		SetMapKeyToNull(Index);
+
+		InventoryArray.RemoveAt(InventorySlotPtr->IndexInArray);
+
+		for (int i = 0; i < InventoryArray.Num(); i++)
+		{
+			InventoryArray[i].IndexInArray = i;
+		}
 		
-		InventoryArray.RemoveAt(Index);
+		//i dont think the map is aligning with the array.
 		
-		AlignMapWithArray();
-		
+
 		return true;
 	}
 	
@@ -411,6 +427,8 @@ void UInventoryComponent::DebugPrintItemsStored()
 		Message.Append(SlotData->ItemID + " : ");
 		Message.AppendInt(Slot.Quantity);
 		Message.Append(", ");
+		Message.AppendInt(Slot.IndexInArray);
+		Message.Append(", ");
 
 		GEngine->AddOnScreenDebugMessage(2, 10.0f, FColor::Green, Message);
 	}
@@ -426,7 +444,7 @@ void UInventoryComponent::DebugPrintMapElements()
 		{
 			Message.AppendInt(Member.Key);
 			Message.Append(" : ");
-			Message.Append("No Data, ");
+			Message.Append("No Data... ");
 			GEngine->AddOnScreenDebugMessage(1, 10.0f, FColor::Purple, Message);
 			
 			continue;
@@ -443,6 +461,8 @@ void UInventoryComponent::DebugPrintMapElements()
 		Message.Append(" : ");
 		Message.Append(ElemData->ItemID);
 		Message.Append(", ");
+		Message.AppendInt(Member.Value->IndexInArray);
+		Message.Append("... ");
 		GEngine->AddOnScreenDebugMessage(1, 10.0f, FColor::Purple, Message);
 	}
 }

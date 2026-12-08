@@ -25,6 +25,8 @@ public:
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 Quantity = 0;
+
+	int32 IndexInArray = -1;
 }; 
 
 USTRUCT(Blueprintable)
@@ -80,8 +82,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
 	void AlignMapWithArray();
 	
-	
-	
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	void SetMapKeyToNull(int IntegerKey);
 
 	/*UFUNCTION()
 	void InstantiateDroppedObject(FName Row, UDataTable* Table);*/
