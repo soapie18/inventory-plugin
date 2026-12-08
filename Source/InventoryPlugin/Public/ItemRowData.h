@@ -6,36 +6,30 @@
 #include "EItemCategory.h"
 #include "ItemRowData.generated.h"
 
-USTRUCT(BlueprintType)
+USTRUCT(BlueprintType, Blueprintable)
 struct FItemRowData : public FTableRowBase
 {
 	GENERATED_BODY()
 	
 public:
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FString ItemID;
 
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FText ItemDisplayName;
 	
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	EItemCategory ItemCategory;
-
-	UPROPERTY(EditAnywhere)
-	float ItemWeight;
 	
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float ItemValue;
 
-	UPROPERTY(EditAnywhere)
-	bool Stackable;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float MaxStackHeight;
 
-	UPROPERTY(EditAnywhere)
-	float StackHeight;
-
-	UPROPERTY(EditAnywhere)
-	TObjectPtr<UTexture2D> ItemIcon = nullptr;;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TObjectPtr<UTexture2D> ItemIcon = nullptr;
 	
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TObjectPtr<UStaticMesh> ItemMesh = nullptr;
 };

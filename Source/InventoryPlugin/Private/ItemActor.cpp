@@ -9,7 +9,6 @@ AItemActor::AItemActor()
 	PrimaryActorTick.bCanEverTick = false;
 
 	
-	
 	StaticMesh = CreateDefaultSubobject<UStaticMeshComponent>(FName("StaticMesh"));
 	
 	RootComponent = StaticMesh;
@@ -19,6 +18,7 @@ AItemActor::AItemActor()
 	Box->SetBoxExtent(FVector(64, 64, 64));
 	Box->SetGenerateOverlapEvents(true);
 	Box->SetupAttachment(RootComponent);
+
 }
 
 // Called when the game starts or when spawned
@@ -26,8 +26,15 @@ void AItemActor::BeginPlay()
 {
 	Super::BeginPlay();
 	
-}
+	FItemRowData* RowData = ItemRowHandle.GetRow<FItemRowData>(TEXT("Item Lookup"));
 
+	if (RowData != nullptr)
+	{
+		MaxStackQuantity = RowData->MaxStackHeight;
+		CurrentStack = rand() % (MaxStackQuantity - 1 + 1) + 1;
+	}
+}
+ 
 // Called every frame
 void AItemActor::Tick(float DeltaTime)
 {

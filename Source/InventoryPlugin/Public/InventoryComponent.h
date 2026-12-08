@@ -9,18 +9,42 @@
 #include "InventoryComponent.generated.h"
 
 
-USTRUCT()
+// Delegates
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnInventoryChanged);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnInventoryConstructed);
+
+// Structs
+
+USTRUCT(Blueprintable)
 struct FInventorySlot 
 {
 	GENERATED_BODY()
 public:
-	const FItemRowData* ItemData = nullptr;	
-	int Quantity = 0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(RowType= "ItemRowData"))
+	FDataTableRowHandle Handle;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	int32 Quantity = 0;
+
+	int32 IndexInArray = -1;
 }; 
 
+USTRUCT(Blueprintable)
+struct FSlotDisplayData 
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FText DisplayName;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float ValueOfItem;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TObjectPtr<UTexture2D> Icon = nullptr;
+}; 
 
-
-
+// Inventory Component Class
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class INVENTORYPLUGIN_API UInventoryComponent : public UActorComponent
 {
@@ -41,52 +65,93 @@ public:
 
 	// Key functionality
 
-	UFUNCTION( BlueprintCallable )
-	bool AddItemToInventory(FName Row, UDataTable* Table);
+	bool CheckMaxSlotsHit();
 
-	UFUNCTION(BlueprintCallable)
-	bool RemoveItemFromInventory(FName Row, UDataTable* Table);
-
-	UFUNCTION(BlueprintCallable)
-	void InstantiateDroppedObject(FName Row, UDataTable* Table);
+	const void FireInventoryChanged();
 	
-	// Debugging Functions
+	bool MakeNewArraySlot(int QuantityToAdd, const FItemRowData* Row, const FDataTableRowHandle& Handle);
 
-	UFUNCTION( BlueprintCallable )
+	UFUNCTION( BlueprintCallable, Category = "Inventory")
+	bool AddItemToInventoryArray(const FDataTableRowHandle& ItemHandle, int QuantityToAdd);
+
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	bool RemoveItemFromInventoryArray(int Index);
+	
+	void AlignKeyWithArrayIndex(int IntegerKey, int Index);
+	
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	void AlignMapWithArray();
+	
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	void SetMapKeyToNull(int IntegerKey);
+
+	/*UFUNCTION()
+	void InstantiateDroppedObject(FName Row, UDataTable* Table);*/
+	
+	// Debugger funcs
+
+	UFUNCTION( BlueprintCallable, Category = "Inventory" )
 	void DebugPrintItemsStored();
-
-	// Getter functions
 	
-	UFUNCTION( BlueprintCallable, BlueprintPure = true, Category = "Inventory" )
-	float GetCurrentWeight();
+	UFUNCTION( BlueprintCallable, Category = "Inventory" )
+	void DebugPrintMapElements();
+	
+	void DebugPrintAMessage(const FString& Message);
 
+	// Getter & Helper functions
+	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
+	bool IsDisplayMapValueNull(int Index);
+	
+	
+	FInventorySlot* GetArrayValueStoredAtKey(int IntegerKey);
+	
+	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
+	int GetQuantityAtKey(int Key);
+	
+	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
+	FDataTableRowHandle GetHandleAtKey(int IntegerKey);
+
+	const FItemRowData* GetHandleData(const FDataTableRowHandle& Handle);
+	
 	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
 	float GetCurrentValue();
 
 	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
-	int GetNumberOfStacks();
+	int GetInventoryArrayLength();
 
 	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
 	int GetTotalArrayItemsQuantity();
+	
+	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
+	const FSlotDisplayData GetDataForUIDisplay(const FDataTableRowHandle& Handle);
 
-	UFUNCTION()
-	FString GetItemID(FItemRowData data);
+	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
+	const int GetMaxSlots();
+	
 
+	// Delegates
+	UPROPERTY(BlueprintAssignable, BlueprintCallable, Category = "Inventory")
+	FOnInventoryChanged OnInventoryChanged;
+
+	UPROPERTY(BlueprintAssignable, BlueprintCallable, Category = "Inventory")
+	FOnInventoryConstructed OnInventoryConstructed;
 
 private:
-	
+	// Containers
 	TArray<FInventorySlot> InventoryArray {};
-
-	UPROPERTY()
+	
+	TMap<int, FInventorySlot*> InventoryMap {};
+	
+	// Variables
 	float NetInventoryValue;
 	
 	UPROPERTY(EditAnywhere, Category = "Inventory Details")
-	float MaxCarryCapacity;
+	int MaxInventorySlots;
 
-public:
+	bool AllSlotsFilled = false;
 	
-	UPROPERTY(EditAnywhere, Category = "Inventory Details")
-	TObjectPtr<UDataTable> ItemsTable = nullptr;
-
-
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory Details")
+	FText InventoryName;
+	
 };
