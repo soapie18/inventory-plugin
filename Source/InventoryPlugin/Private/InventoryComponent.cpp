@@ -21,6 +21,15 @@ void UInventoryComponent::BeginPlay()
 	Super::BeginPlay();
 
 	InventoryMap.Empty();
+	
+	for (int i = 0; i < MaxInventorySlots; i++)
+	{
+		InventoryMap.Add(i, nullptr);
+	}
+	
+	FString Message = "Display Map has keys: ";
+	Message.AppendInt(InventoryMap.Num());
+	DebugPrintAMessage(Message);
 }
 
 
@@ -34,6 +43,29 @@ void UInventoryComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 
 // Getters & Helpers
 
+bool UInventoryComponent::IsDisplayMapValueNull(int Index)
+{
+	if (InventoryMap.Find(Index) == nullptr)
+	{
+		DebugPrintAMessage("The key did not exist in the map");
+		return false;
+	}
+	
+	 if (*InventoryMap.Find(Index) == nullptr)
+	 {
+		 return true;
+	 }
+
+	 else
+	 {
+		 return false;
+	 }
+}
+
+/*UInventoryComponent::GetArrayValueStoredAtKey(int IntegerKey)
+{
+	
+}*/
 
 const FItemRowData* UInventoryComponent::GetHandleData(const FDataTableRowHandle& Handle)
 {
@@ -48,9 +80,9 @@ int UInventoryComponent::GetQuantityAtKey(int IntegerKey)
 		return 0;
 	}
 	
-	const FInventorySlot& ValueAtKey = *InventoryMap.Find(IntegerKey);
+	const auto ValueAtKey = *InventoryMap.Find(IntegerKey);
 		
-	return ValueAtKey.Quantity;
+	return ValueAtKey->Quantity;
 	
 }
 
@@ -61,47 +93,42 @@ FDataTableRowHandle UInventoryComponent::GetHandleAtKey(int IntegerKey)
 		return FDataTableRowHandle();
 	}
 	
-	const FInventorySlot& ValueAtKey = *InventoryMap.Find(IntegerKey);
+	const auto ValueAtKey = *InventoryMap.Find(IntegerKey);
 		
-	return ValueAtKey.Handle;
+	return ValueAtKey->Handle;
 	
 	
 }
 
-float UInventoryComponent::GetCurrentInventoryValue()
+float UInventoryComponent::GetCurrentValue()
 {
 	float TotalValue = 0;
 
-	for (int i = 0; i < MaxInventorySlots - 1; i++)
+	for (const FInventorySlot& Slot : InventoryArray)
 	{
-		FInventorySlot* MapSlotPtr = InventoryMap.Find(i);
-
-		if (MapSlotPtr == nullptr)
-		{
-			continue;
-		}
-
-		auto MapSlot = *MapSlotPtr;
-
-
-		const FItemRowData* SlotData = GetHandleData(MapSlot.Handle);
-
-		if (SlotData == nullptr)
-		{
-			DebugPrintAMessage("Current Value Calculation found a null ptr");
-			continue;
-		}
+		const FItemRowData* SlotData = GetHandleData(Slot.Handle);
 		
-		TotalValue += SlotData->ItemValue * MapSlot.Quantity;
+		TotalValue += SlotData->ItemValue * Slot.Quantity;
 	}
 
 	return TotalValue;
 }
 
-
-int UInventoryComponent::GetNumberOfInventorySlots()
+int UInventoryComponent::GetInventoryArrayLength()
 {
-	return InventoryMap.Num();
+	return InventoryArray.Num();
+}
+
+int UInventoryComponent::GetTotalArrayItemsQuantity()
+{
+	int TotalQuantity = 0;
+
+	for (const FInventorySlot& Slot : InventoryArray)
+	{
+		TotalQuantity += Slot.Quantity;
+	}
+
+	return TotalQuantity;
 }
 
 /* Gets the FItemRowData from a handle and coverts this into a struct that can be passed out to UI BPs to be broken */
@@ -130,7 +157,45 @@ const int UInventoryComponent::GetMaxSlots()
 	return MaxInventorySlots;
 }
 
+
+
 // Key Functionality
+
+//i want to loop through my entire map, which consists of max possible slots, and get them in date with the array. this will shift everything into the first possible map keys so would revert drag and drop stuff.
+//probably best used for like after sorting, after picking up. After dropping may require some fancier stuff?
+//later when i do drag and drop i might need to extend or change this approach. how to preserve any order changes in map?
+//also this will bug tf out if i exceed max poss slots which is currently possible :(
+
+void UInventoryComponent::AlignKeyWithArrayIndex(int IntegerKey, int Index)
+{
+	auto ValueAtKey = InventoryMap.Find(IntegerKey);
+	
+	if (ValueAtKey == nullptr)
+	{
+		return;
+	}
+	
+	*ValueAtKey = &InventoryArray[Index]; 
+}
+
+void UInventoryComponent::SetMapKeyToNull(int IntegerKey)
+{
+	InventoryMap[IntegerKey] = nullptr;
+}
+
+void UInventoryComponent::AlignMapWithArray()
+{
+	for (int i = 0; i < InventoryMap.Num(); i++)
+	{
+		if (i > InventoryArray.Num() - 1)
+		{
+			InventoryMap[i] = nullptr;
+			continue;
+		}
+		
+		AlignKeyWithArrayIndex(i, i);
+	}
+}
 
 const void UInventoryComponent::FireInventoryChanged()
 {
@@ -141,51 +206,37 @@ const void UInventoryComponent::FireInventoryChanged()
 
 bool UInventoryComponent::CheckMaxSlotsHit()
 {
-	bool hi = InventoryMap.Num() >= MaxInventorySlots;
-	return hi;
+	return InventoryArray.Num() >= MaxInventorySlots;
 }
 
-int UInventoryComponent::FindLowestEmptyKey()
-{
-	int counter = 0;
 
-	for (int i = 0; i < MaxInventorySlots - 1; i++)
-	{
-		FInventorySlot* MapSlot = InventoryMap.Find(i);
-
-		if (MapSlot == nullptr)
-		{
-			return counter;
-		}
-
-		counter++;
-	}
-
-	return counter;
-
-}
-
-/* Recursively makes slots to handle all quantity passed in of a given item type */
-bool UInventoryComponent::MakeNewMapSlots(int QuantityToAdd, const FItemRowData* Row, const FDataTableRowHandle& Handle)
+bool UInventoryComponent::MakeNewArraySlot(int QuantityToAdd, const FItemRowData* Row, const FDataTableRowHandle& Handle)
 {
 	bool AllAdded = false;
 
-	int KeyToUse = 0;
 
 	/* Make a slot with up to the max allowed quantity (if quantity to add does not exceed max) */
 	if (QuantityToAdd <= Row->MaxStackHeight)
 	{
 
-		FInventorySlot Slot;
-		Slot.Quantity = QuantityToAdd;
-		Slot.Handle = Handle;
+		FInventorySlot Stack;
+		Stack.Quantity = QuantityToAdd;
+		Stack.Handle = Handle;
+		Stack.IndexInArray = InventoryArray.Num();
 
-		KeyToUse = FindLowestEmptyKey();
+		InventoryArray.Add(Stack);
 
-		InventoryMap.Add(KeyToUse, Slot);
+		
+
+		if (CheckMaxSlotsHit())
+		{
+			AllSlotsFilled = true;
+		}
 
 		AllAdded = true;
 		
+		AlignMapWithArray();
+
 		/* Fire delegate - UI will bind to this */
 		FireInventoryChanged();
 
@@ -196,13 +247,18 @@ bool UInventoryComponent::MakeNewMapSlots(int QuantityToAdd, const FItemRowData*
 	and then call this function again to go through the process of creating a slot with the right quantity in it next time */
 	else
 	{
-		FInventorySlot Slot;
-		Slot.Quantity = Row->MaxStackHeight;
-		Slot.Handle = Handle;
+		FInventorySlot Stack;
+		Stack.Quantity = Row->MaxStackHeight;
+		Stack.Handle = Handle;
+		Stack.IndexInArray = InventoryArray.Num();
 
-		KeyToUse = FindLowestEmptyKey();
+		InventoryArray.Add(Stack);
 
-		InventoryMap.Add(KeyToUse, Slot);
+
+		if (CheckMaxSlotsHit())
+		{
+			AllSlotsFilled = true;
+		}
 
 		QuantityToAdd -= Row->MaxStackHeight;
 
@@ -210,20 +266,23 @@ bool UInventoryComponent::MakeNewMapSlots(int QuantityToAdd, const FItemRowData*
 		{
 			AllAdded = true;
 			
+			AlignMapWithArray();
+
 			/* Fire delegate - UI will bind to this */
 			FireInventoryChanged();
 
 			return AllAdded;
 		}
 
-		if (!CheckMaxSlotsHit())
+		if (!AllSlotsFilled)
 		{
-			AllAdded = MakeNewMapSlots(QuantityToAdd, Row, Handle);
+			AllAdded = MakeNewArraySlot(QuantityToAdd, Row, Handle);
 		}
 
 
 		if (!AllAdded)
 		{
+			AllSlotsFilled = true;
 
 			FString Message = "Unable to fit into inventory: ";
 			Message.AppendInt(QuantityToAdd);
@@ -238,108 +297,118 @@ bool UInventoryComponent::MakeNewMapSlots(int QuantityToAdd, const FItemRowData*
 
 }
 
-bool UInventoryComponent::CheckKeyExists(int IntegerKey)
-{
-	if (InventoryMap.Find(IntegerKey) != nullptr)
-	{
-		return true;
-	}
-
-	return false;
-}
 
 
-bool UInventoryComponent::AddItemToInventoryMap(const FDataTableRowHandle& ItemHandle, int QuantityToAdd)
+bool UInventoryComponent::AddItemToInventoryArray(const FDataTableRowHandle& ItemHandle, int QuantityToAdd)
 {
 
-	const FItemRowData* ItemData = GetHandleData(ItemHandle);
+	const FItemRowData* RowData = GetHandleData(ItemHandle);
 
 
-	if (ItemData == nullptr)
+	if (RowData == nullptr)
 	{
 		GEngine->AddOnScreenDebugMessage(INDEX_NONE, 2.0f, FColor::Green, TEXT("Row Null Ptr"));
 		return false;
 	}
 
+	bool AllQuantityAdded = false;
 
-	for (int i = 0; i < MaxInventorySlots - 1; i++)
+	for (FInventorySlot& Slot : InventoryArray)
 	{
-		if (InventoryMap.Find(i) == nullptr)
+
+		//Is there an existing slot storing same item?
+		if (Slot.Handle.RowName == ItemHandle.RowName)
 		{
-			continue;
-		}
-
-		FInventorySlot& MapSlot = *InventoryMap.Find(i);
-
-		/* Does the slot have the same item type as the one we're adding? */ 
-		if (MapSlot.Handle.RowName == ItemHandle.RowName)
-		{
-			const FItemRowData* SlotData = GetHandleData(MapSlot.Handle);
-
-			/* If this one is full, skip to the next */
-			if (MapSlot.Quantity >= SlotData->MaxStackHeight)
+			const FItemRowData* SlotData = GetHandleData(Slot.Handle);
+			
+			//Is it full? Skip to next index if so.
+			if (Slot.Quantity >= SlotData->MaxStackHeight)
 			{
 				continue;
 			}
 
-			/* How much space is actually in the slot? */
-			int Difference = SlotData->MaxStackHeight - MapSlot.Quantity;
+			//Onwards assumes found a matching slot WITH space.
 
-			/* Add the entire QuantityToAdd if there is space in the slot for it */
+			//Finding the difference between the current stack height of the slot and the max stack height, and subtracting
+			//this from amount left to allocate to the inventory. Figuring out how much quantity we should add to the stack found.
+
+			int Difference = SlotData->MaxStackHeight - Slot.Quantity;
+
 			if (Difference >= QuantityToAdd)
 			{
-				MapSlot.Quantity += QuantityToAdd;
+				Slot.Quantity += QuantityToAdd;
 
+				AllQuantityAdded = true;
+
+				/* Fire delegate - UI will bind to this */
 				FireInventoryChanged();
 
-				return true;
+				return AllQuantityAdded;
 			}
 
-			/* Otherwise if there is too much to fit in this slot, lets set it to max */
 			else
 			{
+				/* Quantity left to add was larger than space in found slot so set the slot to max and track how much we have left to add to yet another slot */
 				QuantityToAdd -= Difference;
-				MapSlot.Quantity = SlotData->MaxStackHeight;
+				Slot.Quantity = SlotData->MaxStackHeight;
 
-				/* Make a slot if possible with the leftovers otherwise just drop the excess */
-				if (!CheckMaxSlotsHit())
+				if (!AllSlotsFilled)
 				{
-					bool AllAdded = MakeNewMapSlots(QuantityToAdd, ItemData, ItemHandle);
-					return AllAdded;
+					AllQuantityAdded = MakeNewArraySlot(QuantityToAdd, RowData, ItemHandle);
+
+					return AllQuantityAdded;
 				}
-				else
-				{
-					//TODO: Drop excess QuantityToAdd
-					return false;
-				}
+
 			}
+
 		}
 
-		/* There were no slots with the same item type/handle, make one now if not at max slots */
-		if (!CheckMaxSlotsHit())
+		else
 		{
-			bool AllAdded = MakeNewMapSlots(QuantityToAdd, ItemData, ItemHandle);
-			return AllAdded;
+
+			AllQuantityAdded = MakeNewArraySlot(QuantityToAdd, RowData, ItemHandle);
+
+			return AllQuantityAdded;
 		}
 	}
 
-	/* The inventory was empty, make a new slot */
-	if (!CheckMaxSlotsHit())
-	{
-		bool AllAdded = MakeNewMapSlots(QuantityToAdd, ItemData, ItemHandle);
-		return AllAdded;
-	}
+	AllQuantityAdded = MakeNewArraySlot(QuantityToAdd, RowData, ItemHandle);
 
-	/* Nothing changed, the inventory was completely full */
-	return false;
+	return AllQuantityAdded;
 
 }
 
 //TODO: Upgrade with quanitity to drop once i have a way to actually get player to input this value in UI side, deduct quantity from stack or drop whole stack depending on input val
 
-bool UInventoryComponent::RemoveItemFromInventoryMap(int Index)
+bool UInventoryComponent::RemoveItemFromInventoryArray(int Index)
 {
-	//for 'drop all' on context menu
+	auto ValueAtKey = InventoryMap.Find(Index);
+		
+	if (ValueAtKey == nullptr)
+	{
+		DebugPrintAMessage("Tried to access a map key that doesn't exist when removing from inventory");
+		return false;
+	}
+	
+	FInventorySlot* InventorySlotPtr = *ValueAtKey;
+	
+	if (InventorySlotPtr != nullptr)
+	{
+		SetMapKeyToNull(Index);
+
+		InventoryArray.RemoveAt(InventorySlotPtr->IndexInArray);
+
+		for (int i = 0; i < InventoryArray.Num(); i++)
+		{
+			InventoryArray[i].IndexInArray = i;
+		}
+		
+		//i dont think the map is aligning with the array.
+		
+
+		return true;
+	}
+	
 	return false;
 }
 
@@ -347,17 +416,52 @@ bool UInventoryComponent::RemoveItemFromInventoryMap(int Index)
 
 // Debug funcs
 
+void UInventoryComponent::DebugPrintItemsStored()
+{
+	FString Message;
+
+	for (const FInventorySlot& Slot : InventoryArray)
+	{
+		const FItemRowData* SlotData = GetHandleData(Slot.Handle);
+		
+		Message.Append(SlotData->ItemID + " : ");
+		Message.AppendInt(Slot.Quantity);
+		Message.Append(", ");
+		Message.AppendInt(Slot.IndexInArray);
+		Message.Append(", ");
+
+		GEngine->AddOnScreenDebugMessage(2, 10.0f, FColor::Green, Message);
+	}
+}
+
 void UInventoryComponent::DebugPrintMapElements()
 {
 	FString Message;
 
-	for (auto& Elem : InventoryMap)
+	for (auto& Member : InventoryMap)
 	{
-		Message.AppendInt(Elem.Key);
+		if (Member.Value == nullptr)
+		{
+			Message.AppendInt(Member.Key);
+			Message.Append(" : ");
+			Message.Append("No Data... ");
+			GEngine->AddOnScreenDebugMessage(1, 10.0f, FColor::Purple, Message);
+			
+			continue;
+		}
+		
+		const FItemRowData* ElemData = GetHandleData(Member.Value->Handle);
+		
+		if (ElemData == nullptr)
+		{
+			continue;
+		}
+	
+		Message.AppendInt(Member.Key);
 		Message.Append(" : ");
-		Message.Append(Elem.Value.Handle.RowName.ToString());
+		Message.Append(ElemData->ItemID);
 		Message.Append(", ");
-		Message.AppendInt(Elem.Value.Quantity);
+		Message.AppendInt(Member.Value->IndexInArray);
 		Message.Append("... ");
 		GEngine->AddOnScreenDebugMessage(1, 10.0f, FColor::Purple, Message);
 	}

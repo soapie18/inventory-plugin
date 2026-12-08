@@ -25,6 +25,8 @@ public:
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 Quantity = 0;
+
+	int32 IndexInArray = -1;
 }; 
 
 USTRUCT(Blueprintable)
@@ -65,20 +67,20 @@ public:
 
 	bool CheckMaxSlotsHit();
 
-	int FindLowestEmptyKey();
-
 	const void FireInventoryChanged();
 	
-	bool MakeNewMapSlots(int QuantityToAdd, const FItemRowData* Row, const FDataTableRowHandle& Handle);
-
-	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
-	bool CheckKeyExists(int IntegerKey);
+	bool MakeNewArraySlot(int QuantityToAdd, const FItemRowData* Row, const FDataTableRowHandle& Handle);
 
 	UFUNCTION( BlueprintCallable, Category = "Inventory")
-	bool AddItemToInventoryMap(const FDataTableRowHandle& ItemHandle, int QuantityToAdd);
+	bool AddItemToInventoryArray(const FDataTableRowHandle& ItemHandle, int QuantityToAdd);
 
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
-	bool RemoveItemFromInventoryMap(int Index);
+	bool RemoveItemFromInventoryArray(int Index);
+	
+	void AlignKeyWithArrayIndex(int IntegerKey, int Index);
+	
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	void AlignMapWithArray();
 	
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
 	void SetMapKeyToNull(int IntegerKey);
@@ -97,20 +99,28 @@ public:
 	void DebugPrintAMessage(const FString& Message);
 
 	// Getter & Helper functions
-
-	const FItemRowData* GetHandleData(const FDataTableRowHandle& Handle);
+	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
+	bool IsDisplayMapValueNull(int Index);
+	
+	
+	FInventorySlot* GetArrayValueStoredAtKey(int IntegerKey);
 	
 	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
 	int GetQuantityAtKey(int Key);
 	
 	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
 	FDataTableRowHandle GetHandleAtKey(int IntegerKey);
+
+	const FItemRowData* GetHandleData(const FDataTableRowHandle& Handle);
 	
 	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
-	float GetCurrentInventoryValue();
+	float GetCurrentValue();
 
 	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
-	int GetNumberOfInventorySlots();
+	int GetInventoryArrayLength();
+
+	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
+	int GetTotalArrayItemsQuantity();
 	
 	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
 	const FSlotDisplayData GetDataForUIDisplay(const FDataTableRowHandle& Handle);
@@ -128,7 +138,9 @@ public:
 
 private:
 	// Containers
-	TMap<int, FInventorySlot> InventoryMap {};
+	TArray<FInventorySlot> InventoryArray {};
+	
+	TMap<int, FInventorySlot*> InventoryMap {};
 	
 	// Variables
 	float NetInventoryValue;
