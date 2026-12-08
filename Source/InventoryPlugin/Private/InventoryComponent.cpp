@@ -132,6 +132,16 @@ const int UInventoryComponent::GetMaxSlots()
 
 // Key Functionality
 
+bool UInventoryComponent::CheckKeyExists(int IntegerKey)
+{
+	if (InventoryMap.Find(IntegerKey) != nullptr)
+	{
+		return true;
+	}
+
+	return false;
+}
+
 const void UInventoryComponent::FireInventoryChanged()
 {
 	OnInventoryChanged.Broadcast();
@@ -141,8 +151,7 @@ const void UInventoryComponent::FireInventoryChanged()
 
 bool UInventoryComponent::CheckMaxSlotsHit()
 {
-	bool hi = InventoryMap.Num() >= MaxInventorySlots;
-	return hi;
+	return InventoryMap.Num() >= MaxInventorySlots;
 }
 
 int UInventoryComponent::FindLowestEmptyKey()
@@ -238,16 +247,6 @@ bool UInventoryComponent::MakeNewMapSlots(int QuantityToAdd, const FItemRowData*
 
 }
 
-bool UInventoryComponent::CheckKeyExists(int IntegerKey)
-{
-	if (InventoryMap.Find(IntegerKey) != nullptr)
-	{
-		return true;
-	}
-
-	return false;
-}
-
 
 bool UInventoryComponent::AddItemToInventoryMap(const FDataTableRowHandle& ItemHandle, int QuantityToAdd)
 {
@@ -336,11 +335,17 @@ bool UInventoryComponent::AddItemToInventoryMap(const FDataTableRowHandle& ItemH
 }
 
 //TODO: Upgrade with quanitity to drop once i have a way to actually get player to input this value in UI side, deduct quantity from stack or drop whole stack depending on input val
-
-bool UInventoryComponent::RemoveItemFromInventoryMap(int Index)
+//for 'drop all' on context menu
+bool UInventoryComponent::RemoveItemFromInventoryMap(int IntegerKey)
 {
-	//for 'drop all' on context menu
-	return false;
+	if (InventoryMap.Find(IntegerKey) == nullptr)
+	{
+		return false;
+	}
+	
+	InventoryMap.Remove(IntegerKey);
+	
+	return true;
 }
 
 

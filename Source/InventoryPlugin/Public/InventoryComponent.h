@@ -79,9 +79,6 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
 	bool RemoveItemFromInventoryMap(int Index);
-	
-	UFUNCTION(BlueprintCallable, Category = "Inventory")
-	void SetMapKeyToNull(int IntegerKey);
 
 	/*UFUNCTION()
 	void InstantiateDroppedObject(FName Row, UDataTable* Table);*/
