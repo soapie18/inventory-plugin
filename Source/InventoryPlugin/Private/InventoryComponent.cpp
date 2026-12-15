@@ -35,7 +35,7 @@ void UInventoryComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 // Getters & Helpers
 
 
-const FItemRowData* UInventoryComponent::GetHandleData(const FDataTableRowHandle& Handle)
+FItemRowData* UInventoryComponent::GetHandleData(const FDataTableRowHandle& Handle)
 {
 	FItemRowData* Data = Handle.GetRow<FItemRowData>(TEXT("Retrieving Data from Handle"));
 	return Data;
@@ -175,7 +175,7 @@ int UInventoryComponent::FindLowestEmptyKey()
 }
 
 /* Recursively makes slots to handle all quantity passed in of a given item type */
-bool UInventoryComponent::MakeNewMapSlots(int QuantityToAdd, const FItemRowData* Row, const FDataTableRowHandle& Handle)
+bool UInventoryComponent::MakeNewMapSlots(int QuantityToAdd, FItemRowData* Row, const FDataTableRowHandle& Handle)
 {
 	bool AllAdded = false;
 
@@ -188,6 +188,7 @@ bool UInventoryComponent::MakeNewMapSlots(int QuantityToAdd, const FItemRowData*
 		FInventorySlot Slot;
 		Slot.Quantity = QuantityToAdd;
 		Slot.Handle = Handle;
+		Slot.TempData = Row;
 
 		KeyToUse = FindLowestEmptyKey();
 
@@ -208,6 +209,7 @@ bool UInventoryComponent::MakeNewMapSlots(int QuantityToAdd, const FItemRowData*
 		FInventorySlot Slot;
 		Slot.Quantity = Row->MaxStackHeight;
 		Slot.Handle = Handle;
+		Slot.TempData = Row;
 
 		KeyToUse = FindLowestEmptyKey();
 
@@ -251,7 +253,7 @@ bool UInventoryComponent::MakeNewMapSlots(int QuantityToAdd, const FItemRowData*
 bool UInventoryComponent::AddItemToInventoryMap(const FDataTableRowHandle& ItemHandle, int QuantityToAdd)
 {
 
-	const FItemRowData* ItemData = GetHandleData(ItemHandle);
+	FItemRowData* ItemData = GetHandleData(ItemHandle);
 
 
 	if (ItemData == nullptr)
@@ -348,11 +350,48 @@ bool UInventoryComponent::RemoveItemFromInventoryMap(int IntegerKey)
 	return true;
 }
 
+const TFunction<bool(FInventorySlot, FInventorySlot)> UInventoryComponent::ChoosePredicate(ESortMode SortMode)
+{
+	switch (SortMode)
+	{
+	case ESortMode::StackQuantity: return [](FInventorySlot s1, FInventorySlot s2) {return s1.Quantity < s2.Quantity;};
+	case ESortMode::ValueAscending: return [](FInventorySlot s1, FInventorySlot s2) {return s1.TempData->ItemValue < s2.TempData->ItemValue;};
+	case ESortMode::ValueDescending: return [](FInventorySlot s1, FInventorySlot s2) {return s1.TempData->ItemValue > s2.TempData->ItemValue;};
+	default: return [](FInventorySlot s1, FInventorySlot s2) {return s1.Quantity < s2.Quantity;};
+	}
+}
 
+void UInventoryComponent::SortInventory(ESortMode SortMode)
+{
+	TArray<FInventorySlot> TempArray;
+
+	for (auto& slot : InventoryMap)
+	{
+		TempArray.Add(slot.Value);
+
+		InventoryMap.Remove(slot.Key);
+	}
+
+
+
+	TempArray.Sort(ChoosePredicate(SortMode));
+
+	RepopulateMap(TempArray);
+
+	FireInventoryChanged();
+}
+
+void UInventoryComponent::RepopulateMap(TArray<FInventorySlot>& SortedArray)
+{
+	for (int i = 0; i < SortedArray.Num(); i++)
+	{
+		InventoryMap.Add(i, SortedArray[i]);
+	}
+}
 
 // Debug funcs
 
-void UInventoryComponent::DebugPrintMapElements()
+void UInventoryComponent::DebugPrintMapElements(FColor colour)
 {
 	FString Message;
 
@@ -364,7 +403,7 @@ void UInventoryComponent::DebugPrintMapElements()
 		Message.Append(", ");
 		Message.AppendInt(Elem.Value.Quantity);
 		Message.Append("... ");
-		GEngine->AddOnScreenDebugMessage(1, 10.0f, FColor::Purple, Message);
+		GEngine->AddOnScreenDebugMessage(1, 10.0f, colour, Message);
 	}
 }
 
@@ -372,10 +411,3 @@ void UInventoryComponent::DebugPrintAMessage(const FString& Message)
 {
 	GEngine->AddOnScreenDebugMessage(INDEX_NONE, 10.0f, FColor::Green, Message);
 }
-
-
-
-
-
-
-

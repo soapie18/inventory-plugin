@@ -13,17 +13,30 @@
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnInventoryChanged);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnInventoryConstructed);
 
+
+// Enums
+
+UENUM()
+enum class ESortMode
+{
+	StackQuantity,
+	ValueAscending,
+	ValueDescending,
+};
+
+
 // Structs
 
-USTRUCT(Blueprintable)
+USTRUCT()
 struct FInventorySlot 
 {
 	GENERATED_BODY()
 public:
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(RowType= "ItemRowData"))
+	/*UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(RowType= "ItemRowData"))*/
 	FDataTableRowHandle Handle;
+
+	FItemRowData* TempData;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 Quantity = 0;
 }; 
 
@@ -69,7 +82,7 @@ public:
 
 	const void FireInventoryChanged();
 	
-	bool MakeNewMapSlots(int QuantityToAdd, const FItemRowData* Row, const FDataTableRowHandle& Handle);
+	bool MakeNewMapSlots(int QuantityToAdd, FItemRowData* Row, const FDataTableRowHandle& Handle);
 
 	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
 	bool CheckKeyExists(int IntegerKey);
@@ -80,6 +93,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
 	bool RemoveItemFromInventoryMap(int Index);
 
+	const TFunction<bool(FInventorySlot, FInventorySlot)> ChoosePredicate(ESortMode SortMode);
+
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	void SortInventory(ESortMode SortMode);
+	
+	void RepopulateMap(TArray<FInventorySlot>& SortedArray);
+	
+
 	/*UFUNCTION()
 	void InstantiateDroppedObject(FName Row, UDataTable* Table);*/
 	
@@ -89,13 +110,13 @@ public:
 	void DebugPrintItemsStored();
 	
 	UFUNCTION( BlueprintCallable, Category = "Inventory" )
-	void DebugPrintMapElements();
+	void DebugPrintMapElements(FColor colour);
 	
 	void DebugPrintAMessage(const FString& Message);
 
 	// Getter & Helper functions
 
-	const FItemRowData* GetHandleData(const FDataTableRowHandle& Handle);
+	FItemRowData* GetHandleData(const FDataTableRowHandle& Handle);
 	
 	UFUNCTION(BlueprintCallable, BlueprintPure = true, Category = "Inventory")
 	int GetQuantityAtKey(int Key);
