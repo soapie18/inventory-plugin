@@ -28,10 +28,7 @@ protected:
 public:	
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
-
-	UPROPERTY(BlueprintReadOnly, Category = "Item Details")
-	UDataTable* DT = nullptr;
-
+	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(RowType= "ItemRowData"), meta = (ShowOnlyInnerProperties), Category = "Item Details")
 	FDataTableRowHandle ItemRowHandle;
 
@@ -46,11 +43,9 @@ public:
 
 
 private:
-
 	
-
 	UPROPERTY(VisibleAnywhere, Category = "Default")
-	TObjectPtr<UBoxComponent> Box;
+	TObjectPtr<UBoxComponent> Box = nullptr;
 
 
 };

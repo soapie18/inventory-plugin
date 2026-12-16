@@ -12,8 +12,6 @@ AItemActor::AItemActor()
 	StaticMesh = CreateDefaultSubobject<UStaticMeshComponent>(FName("StaticMesh"));
 	
 	RootComponent = StaticMesh;
-
-
 	
 	Box = CreateDefaultSubobject<UBoxComponent>(FName("BoxCollider"));
 
@@ -21,26 +19,6 @@ AItemActor::AItemActor()
 	Box->SetGenerateOverlapEvents(true);
 	Box->SetupAttachment(RootComponent);
 
-	UE_LOG(LogTemp, Warning, TEXT("Data Table %s"), *GetNameSafe(DT));
-
-	if (DT)
-	{
-		FItemRowData* RowData = DT->FindRow<FItemRowData>(ItemRowHandle.RowName, TEXT("looking for data"));
-
-		if (RowData)
-		{
-			StaticMesh->SetStaticMesh(RowData->ItemMesh);
-		}
-		else
-		{
-			GEngine->AddOnScreenDebugMessage(INDEX_NONE, 2.0f, FColor::Green, TEXT("row not found"));
-		}
-		
-	}
-	else
-	{
-		GEngine->AddOnScreenDebugMessage(INDEX_NONE, 2.0f, FColor::Green, TEXT("table not found"));
-	}
 }
 
 // Called when the game starts or when spawned

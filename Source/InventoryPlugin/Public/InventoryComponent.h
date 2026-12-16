@@ -13,18 +13,6 @@
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnInventoryChanged);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnInventoryConstructed);
 
-
-// Enums
-
-UENUM()
-enum class ESortMode
-{
-	StackQuantity,
-	ValueAscending,
-	ValueDescending,
-};
-
-
 // Structs
 
 USTRUCT()
@@ -93,10 +81,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
 	bool RemoveItemFromInventoryMap(int Index);
 
-	const TFunction<bool(FInventorySlot, FInventorySlot)> ChoosePredicate(ESortMode SortMode);
-
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
-	void SortInventory(ESortMode SortMode);
+	void SortByItemType();
 	
 	void RepopulateMap(TArray<FInventorySlot>& SortedArray);
 	
@@ -105,10 +91,6 @@ public:
 	void InstantiateDroppedObject(FName Row, UDataTable* Table);*/
 	
 	// Debugger funcs
-
-	UFUNCTION( BlueprintCallable, Category = "Inventory" )
-	void DebugPrintItemsStored();
-	
 	UFUNCTION( BlueprintCallable, Category = "Inventory" )
 	void DebugPrintMapElements(FColor colour);
 	
@@ -155,6 +137,8 @@ private:
 	int MaxInventorySlots;
 
 	bool AllSlotsFilled = false;
+	
+	int NumTypesStored = 0;
 	
 public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory Details")

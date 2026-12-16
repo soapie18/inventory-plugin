@@ -19,9 +19,6 @@ public:
 	FText ItemDisplayName;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	EItemCategory ItemCategory;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float ItemValue;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
