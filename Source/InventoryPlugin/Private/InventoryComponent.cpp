@@ -533,17 +533,19 @@ void UInventoryComponent::SortByStackSize()
 		
 	/* Leaves slack, avoids resize */
 	InventoryMap.Reset();
+	
+	FInventorySlot TempHolder;
 
 	/* Don't need to check the last one, lowest will naturally gravitate to end */
 	for (int i = 0; i < TempArray.Num() - 1; i++)
 	{
 		/* Don't need to check against the last one, don't need to check against any to the end that are already sorted */
-		for (int n = 0; n < InventoryMap.Num() - i - 1; n++)
+		for (int n = 0; n < TempArray.Num() - i - 1; n++)
 		{
 			/* Sorting in descending order */
 			if (TempArray[n].Quantity < TempArray[n+1].Quantity)
 			{
-				FInventorySlot TempHolder = TempArray[n];
+				TempHolder = TempArray[n];
 				TempArray[n] = TempArray[n+1];
 				TempArray[n+1] = TempHolder;
 			}
@@ -573,17 +575,21 @@ void UInventoryComponent::SortByValue()
 	/* Leaves slack, avoids resize */
 	InventoryMap.Reset();
 	
+	FInventorySlot TempHolder;
+	
 	/* Don't need to check the last one, lowest will naturally gravitate to end */
 	for (int i = 0; i < TempArray.Num() - 1; i++)
 	{
 		/* Don't want to check against the last one for index safety, don't need to check against any to the end that 
 		 * are already sorted */
-		for (int n = 0; n < InventoryMap.Num() - i - 1; n++)
+		for (int n = 0; n < TempArray.Num() - i - 1; n++)
 		{
 			/* Sorting in descending order */
 			if (TempArray[n].Data->ItemValue < TempArray[n+1].Data->ItemValue)
 			{
-				const FInventorySlot TempHolder = TempArray[n];
+				DebugPrintAMessage("Made it to the swapping part");
+				
+				TempHolder = TempArray[n];
 				TempArray[n] = TempArray[n+1];
 				TempArray[n+1] = TempHolder;
 			}
