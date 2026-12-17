@@ -188,7 +188,7 @@ bool UInventoryComponent::MakeNewMapSlots(int QuantityToAdd, FItemRowData* Row, 
 		FInventorySlot Slot;
 		Slot.Quantity = QuantityToAdd;
 		Slot.Handle = Handle;
-		Slot.TempData = Row;
+		Slot.Data = Row;
 
 		KeyToUse = FindLowestEmptyKey();
 
@@ -209,7 +209,7 @@ bool UInventoryComponent::MakeNewMapSlots(int QuantityToAdd, FItemRowData* Row, 
 		FInventorySlot Slot;
 		Slot.Quantity = Row->MaxStackHeight;
 		Slot.Handle = Handle;
-		Slot.TempData = Row;
+		Slot.Data = Row;
 
 		KeyToUse = FindLowestEmptyKey();
 
@@ -262,7 +262,8 @@ bool UInventoryComponent::AddItemToInventoryMap(const FDataTableRowHandle& ItemH
 		return false;
 	}
 
-
+	bool typeAlreadyFound = false;
+	
 	for (auto& Element : InventoryMap)
 	{
 		FInventorySlot& MapSlot = Element.Value;
@@ -270,6 +271,8 @@ bool UInventoryComponent::AddItemToInventoryMap(const FDataTableRowHandle& ItemH
 		/* Does the slot have the same item type as the one we're adding? */ 
 		if (MapSlot.Handle.RowName == ItemHandle.RowName)
 		{
+			typeAlreadyFound = true;
+			
 			const FItemRowData* SlotData = GetHandleData(MapSlot.Handle);
 
 			/* If this one is full, skip to the next */
@@ -320,12 +323,19 @@ bool UInventoryComponent::AddItemToInventoryMap(const FDataTableRowHandle& ItemH
 		continue;
 	}
 
-	/* The inventory was empty or there were no existing slots of this kind, make a new slot */
+	/* The inventory was empty, there were no existing slots of this kind, or all existing slots were full. Make a new slot */
 	if (!CheckMaxSlotsHit())
 	{
-		DebugPrintAMessage("Making a new slot because the inventory was empty or there were no existing slots of picked up item type - returning");
+		DebugPrintAMessage("Making a new slot - returning");
 		
-		NumTypesStored++;
+		if (!typeAlreadyFound)
+		{
+			NumTypesStored++;
+			
+			FString Message = "Num types stored: ";
+			Message.AppendInt(NumTypesStored);
+			DebugPrintAMessage(Message);
+		}
 		
 		bool AllAdded = MakeNewMapSlots(QuantityToAdd, ItemData, ItemHandle);
 		return AllAdded;
@@ -342,9 +352,31 @@ bool UInventoryComponent::AddItemToInventoryMap(const FDataTableRowHandle& ItemH
 //for 'drop all' on context menu
 bool UInventoryComponent::RemoveItemFromInventoryMap(int IntegerKey)
 {
-	if (InventoryMap.Find(IntegerKey) == nullptr)
+	auto ItemToRemove = InventoryMap.Find(IntegerKey);
+	
+	if (ItemToRemove == nullptr)
 	{
 		return false;
+	}
+	
+	bool itemNotUnique = false;
+	
+	/* 
+	 * Checking if the item is the only one of its type before removing it, bc if so, we will need to decremenet 
+	 * NumTypesStored
+	 */
+	for (auto& Element : InventoryMap)
+	{
+		if (ItemToRemove->Data->ItemID == Element.Value.Data->ItemID)
+		{
+			itemNotUnique = true;
+			break;
+		}
+	}
+	
+	if (!itemNotUnique)
+	{
+		NumTypesStored--;	
 	}
 	
 	InventoryMap.Remove(IntegerKey);
@@ -355,7 +387,14 @@ bool UInventoryComponent::RemoveItemFromInventoryMap(int IntegerKey)
 
 void UInventoryComponent::SortByItemType()
 {
-	if(NumTypesStored > 0)
+	/* 
+	 * The goal of this algorithm is to find streaks of matching types and move them to the end of the array, skipping
+	 * over types that don't match the current one being looked for. Then it's repeated with the next type to look for, 
+	 * for as many types there are stored. Relies on me tracking types stored as they're being added/removed from the 
+	 * inventory.
+	 */
+	
+	if(NumTypesStored > 0 && InventoryMap.Num() > 2)
 	{
 		TArray <FInventorySlot> TempArray;
 	
@@ -367,42 +406,75 @@ void UInventoryComponent::SortByItemType()
 		
 		InventoryMap.Empty();
 		
+		TArray<FInventorySlot> Matches;
 		
-		/* Only want to do this operation as many times as we have different item types stored, because this seems an expensive algorithm */
-		for(int i = 0; i < NumTypesStored; i++)
-		{
-			FString TypeToCompare = TempArray[0].TempData->ItemID;
-			
-			/* Go through the array and shift any stacks that match the ID of the one to check to the end */
-			for(int n = 0; n < TempArray.Num(); n++)
-			{
-				/* If found a match.. */
-				if (TempArray[n].TempData->ItemID == TypeToCompare)
-				{
-					/* Copy the element */
-					TArray <FInventorySlot> Matches;
-					Matches.Add(TempArray[n]);
-					
-					/* We also want to check if the one after it is the right type until we hit one that isn't, because 
-					 * after the shift, they will get missed in the next for loop iteration */
-					
-					//is it worth remodelling the algorithm to go thru full array, within that nest a loop that looks for matches beyond it,
-					//appends a list of 'matches' and then breaks when it hits something that isnt a match, goes again from next index up.
-					//THEN once its been thru the array fully searching for one type it should go through again for the next type. 
-					
-					
-					/* Remove the copied element(s), all other elements should shift down to fill the gap */
-					TempArray.RemoveAt(n);
-					
-				}
-				
-				/* Else, continue to next index */
-			}
-		}
+        for (int i = 0; i < NumTypesStored; i++)
+        {
+        	/* By the time we get back here each iteration, all the elements of the previous TypeToCompare should be at the end */
+        	FString TypeToCompare = TempArray[0].Data->ItemID;
+        	
+        	Matches.Empty();
+        	/* 
+        	 * Go through each index, and check ahead of it for a streak of the same item so none get missed.
+        	 * Will never need to check the last index, bc either the elements we wanted to be at the end will be there, or something irrelevant.
+        	 */
+        	for(int n = 0; n < TempArray.Num() - 1; n++)
+        	{
+        		/* From the current index, find any matches after it until a non-match is hit */
+        		for (int checkPos = n; bool nonMatch = false; checkPos++)
+        		{
+        			/* Making sure we don't access out of bounds, plus there is never a need to check the last index */
+        			if (checkPos < TempArray.Num() - 1)
+        			{
+        				/* Seeing if the value at the current checking position is the right type */
+        				if (TempArray[checkPos].Data->ItemID == TypeToCompare)
+        				{
+        					/* Copying it to the Matches array for later */
+        					FInventorySlot TempHolder = TempArray[checkPos];
+							Matches.Add(TempHolder);
+        				}
+        				else
+        				{
+        					/* End the loop */
+        					nonMatch = true;
+        				}
+        			}
+			        else
+			        {
+			        	/* Break to avoid checking out of bounds */
+				        break;
+			        }
+        		}
+        		
+        		/* 
+        		 * Remove the index at n as many times as matches ahead were found, since after each removal, elements shift down.
+        		 * When we go to the next index in the overarching for loop, we can guarantee the element shifted down to the index
+        		 * we've just been at is not going to be relevant to our TypeToCompare, and we can look again to see if the new one 
+        		 * we are looking at is a match.
+        		 */
+        		
+        		if (Matches.Num() > 0)
+        		{
+        			for (int removeCount = 0; removeCount < Matches.Num(); removeCount++)
+        			{
+        				TempArray.RemoveAt(n);
+        			}
+        			
+        			/* Finally add the matches found from this round to the end of the sorted array */
+        			TempArray.Append(Matches);
+        		}
+        	}
+        }
 		
+		/* Fill the map the rest of the system pulls from with the new sorted order of data */
 		RepopulateMap(TempArray);
 		
+		/* For updating the UI */
 		FireInventoryChanged();
+	}
+	else
+	{
+		DebugPrintAMessage("Sort function could not run");
 	}
 	
 }

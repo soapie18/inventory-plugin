@@ -23,7 +23,7 @@ public:
 	/*UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(RowType= "ItemRowData"))*/
 	FDataTableRowHandle Handle;
 
-	FItemRowData* TempData;
+	FItemRowData* Data;
 	
 	int32 Quantity = 0;
 }; 
