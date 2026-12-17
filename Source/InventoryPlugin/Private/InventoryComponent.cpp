@@ -385,18 +385,12 @@ bool UInventoryComponent::RemoveItemFromInventoryMap(int IntegerKey)
 }
 
 
-void UInventoryComponent::SortByItemType()
+void UInventoryComponent::SortByTypeOld()
 {
-	/* 
-	 * The goal of this algorithm is to find streaks of matching types and move them to the end of the array, skipping
-	 * over types that don't match the current one being looked for. Then it's repeated with the next type to look for, 
-	 * for as many types there are stored. Relies on me tracking types stored as they're being added/removed from the 
-	 * inventory.
-	 */
-	
-	if(NumTypesStored > 0 && InventoryMap.Num() > 2)
+	if (NumTypesStored > 0 && InventoryMap.Num() > 2)
 	{
 		TArray <FInventorySlot> TempArray;
+		TempArray.Reserve(InventoryMap.Num());
 	
 		/* Make a copy of the inventory in TArray form */
 		for(auto& Element : InventoryMap)
@@ -404,79 +398,44 @@ void UInventoryComponent::SortByItemType()
 			TempArray.Add(Element.Value);
 		}
 		
-		InventoryMap.Empty();
+		InventoryMap.Reset();
 		
-		TArray<FInventorySlot> Matches;
+		/* Only want to do this operation as many times as we have different item types stored, because this seems an expensive algorithm */
+		for(int i = 0; i < NumTypesStored-1; i++)
+		{
+			FString TypeToCompare = TempArray[0].Data->ItemID;
+			
+			/* Go through the array and shift any stacks that match the ID of the one to check to the end */
+			for(int n = 0; n < TempArray.Num(); n++)
+			{
+				/* If found a match: */
+				if (TempArray[n].Data->ItemID == TypeToCompare)
+				{
+					/* Copy the element */
+					FInventorySlot TempHolder = TempArray[n];
+					
+					/* Remove the copied element(s), all other elements should shift down to fill the gap */
+					TempArray.RemoveAt(n);
+					
+					/* Add removed element to the end */
+					TempArray.Add(TempHolder);
+				}
+				
+				/* Else, continue to next index */
+			}
+		}
 		
-        for (int i = 0; i < NumTypesStored; i++)
-        {
-        	/* By the time we get back here each iteration, all the elements of the previous TypeToCompare should be at the end */
-        	FString TypeToCompare = TempArray[0].Data->ItemID;
-        	
-        	Matches.Empty();
-        	/* 
-        	 * Go through each index, and check ahead of it for a streak of the same item so none get missed.
-        	 * Will never need to check the last index, bc either the elements we wanted to be at the end will be there, or something irrelevant.
-        	 */
-        	for(int n = 0; n < TempArray.Num() - 1; n++)
-        	{
-        		/* From the current index, find any matches after it until a non-match is hit */
-        		for (int checkPos = n; bool nonMatch = false; checkPos++)
-        		{
-        			/* Making sure we don't access out of bounds, plus there is never a need to check the last index */
-        			if (checkPos < TempArray.Num() - 1)
-        			{
-        				/* Seeing if the value at the current checking position is the right type */
-        				if (TempArray[checkPos].Data->ItemID == TypeToCompare)
-        				{
-        					/* Copying it to the Matches array for later */
-        					FInventorySlot TempHolder = TempArray[checkPos];
-							Matches.Add(TempHolder);
-        				}
-        				else
-        				{
-        					/* End the loop */
-        					nonMatch = true;
-        				}
-        			}
-			        else
-			        {
-			        	/* Break to avoid checking out of bounds */
-				        break;
-			        }
-        		}
-        		
-        		/* 
-        		 * Remove the index at n as many times as matches ahead were found, since after each removal, elements shift down.
-        		 * When we go to the next index in the overarching for loop, we can guarantee the element shifted down to the index
-        		 * we've just been at is not going to be relevant to our TypeToCompare, and we can look again to see if the new one 
-        		 * we are looking at is a match.
-        		 */
-        		
-        		if (Matches.Num() > 0)
-        		{
-        			for (int removeCount = 0; removeCount < Matches.Num(); removeCount++)
-        			{
-        				TempArray.RemoveAt(n);
-        			}
-        			
-        			/* Finally add the matches found from this round to the end of the sorted array */
-        			TempArray.Append(Matches);
-        		}
-        	}
-        }
-		
-		/* Fill the map the rest of the system pulls from with the new sorted order of data */
 		RepopulateMap(TempArray);
-		
-		/* For updating the UI */
 		FireInventoryChanged();
+		
 	}
 	else
 	{
-		DebugPrintAMessage("Sort function could not run");
+		DebugPrintAMessage("Sort function didnt need to run");
 	}
 	
+	/* I made a new version that works, in hindsight I could have also went through the array from the back, but I think
+	 * my other solution might be more efficient? I don't know */
 }
 
 void UInventoryComponent::RepopulateMap(TArray<FInventorySlot>& SortedArray)
@@ -485,6 +444,155 @@ void UInventoryComponent::RepopulateMap(TArray<FInventorySlot>& SortedArray)
 	{
 		InventoryMap.Add(i, SortedArray[i]);
 	}
+}
+
+void UInventoryComponent::SortByItemType()
+{
+	/* Only worth doing all this if there are more than 2 elements of 2 different types */
+	if(NumTypesStored > 1 && InventoryMap.Num() > 2)
+	{
+		TArray <FInventorySlot> TempArray;
+		/* Ensures only 1 resize will occur as I add to this array */
+		TempArray.Reserve(InventoryMap.Num());
+	
+		/* Make a copy of the inventory in TArray form */
+		for(auto& Element : InventoryMap)
+		{
+			TempArray.Add(Element.Value);
+		}
+		
+		/* Leaves slack, avoids resize */
+		InventoryMap.Reset();
+	
+		/* We do NumTypesStored - 1 because if we only have 2 types stored we don't need to sort through the inventory twice */
+		for (int i = 0; i < NumTypesStored - 1; i++)
+		{
+			FString TypeToCompare = TempArray[0].Data->ItemID;
+			TArray<int> IndexesToSort;
+			
+			/* Go through the entire array and find matches, add their indexes to an array of ints */
+			for(int n = 0; n < TempArray.Num(); n++)
+			{
+				if (TempArray[n].Data->ItemID == TypeToCompare)
+				{
+					IndexesToSort.Add(n);
+				}
+			}
+		
+			/* Using the indexes found earlier to be matches, create an array of slots that we will chuck on the end of
+			 * TempArray after removing all relevant matches from their respective positions in the TempArray */
+			TArray<FInventorySlot> Matches;
+			
+			for (auto& StoredIndex : IndexesToSort)
+			{
+				Matches.Add(TempArray[StoredIndex]);
+			}
+		
+			/* After each element is removed, the entire array contents after it shift down to fill the gap therefore 
+			 * changing what is at each index. Therefore, we want to RemoveAt whatever index was next stored in IndexesToSort,
+			 * and we want to offset this stored number that would be correct before any shifting, by the amount of positions
+			 * it will have shifted (m) */
+			for (int m = 0; m < Matches.Num(); m++)
+			{	
+				/* I won't need this if my maths is right, but it's a precaution */
+				if (!IndexesToSort.IsEmpty())
+				{
+					const int RemoveAtIndex = IndexesToSort[0];
+					TempArray.RemoveAt(RemoveAtIndex - m);
+					IndexesToSort.RemoveAt(0);
+				}
+			}
+		
+			/* Chuck all the matches of the type we wanted on the end together */
+			TempArray.Append(Matches);
+		
+			/* Back to the top to change the type we're looking for */
+		}
+	
+		/* All types have been grouped together, lets update the InventoryMap and the UI */
+		RepopulateMap(TempArray);
+	
+		FireInventoryChanged();
+	}
+}
+
+/* Simple bubble sort function to sort items in descending stack size order */
+void UInventoryComponent::SortByStackSize()
+{
+	DebugPrintAMessage("Sorting by stack size");
+	
+	TArray <FInventorySlot> TempArray;
+	/* Ensures only 1 resize will occur as I add to this array */
+	TempArray.Reserve(InventoryMap.Num());
+	
+	/* Make a copy of the inventory in TArray form */
+	for(auto& Element : InventoryMap)
+	{
+		TempArray.Add(Element.Value);
+	}
+		
+	/* Leaves slack, avoids resize */
+	InventoryMap.Reset();
+
+	/* Don't need to check the last one, lowest will naturally gravitate to end */
+	for (int i = 0; i < TempArray.Num() - 1; i++)
+	{
+		/* Don't need to check against the last one, don't need to check against any to the end that are already sorted */
+		for (int n = 0; n < InventoryMap.Num() - i - 1; n++)
+		{
+			/* Sorting in descending order */
+			if (TempArray[n].Quantity < TempArray[n+1].Quantity)
+			{
+				FInventorySlot TempHolder = TempArray[n];
+				TempArray[n] = TempArray[n+1];
+				TempArray[n+1] = TempHolder;
+			}
+		}
+	}
+	
+	RepopulateMap(TempArray);
+	
+	FireInventoryChanged();
+}
+
+
+void UInventoryComponent::SortByValue()
+{
+	DebugPrintAMessage("Sorting by value");
+	
+	TArray <FInventorySlot> TempArray;
+	/* Ensures only 1 resize will occur as I add to this array */
+	TempArray.Reserve(InventoryMap.Num());
+	
+	/* Make a copy of the inventory in TArray form */
+	for(auto& Element : InventoryMap)
+	{
+		TempArray.Add(Element.Value);
+	}
+		
+	/* Leaves slack, avoids resize */
+	InventoryMap.Reset();
+	
+	/* Don't need to check the last one, lowest will naturally gravitate to end */
+	for (int i = 0; i < TempArray.Num() - 1; i++)
+	{
+		/* Don't want to check against the last one for index safety, don't need to check against any to the end that 
+		 * are already sorted */
+		for (int n = 0; n < InventoryMap.Num() - i - 1; n++)
+		{
+			/* Sorting in descending order */
+			if (TempArray[n].Data->ItemValue < TempArray[n+1].Data->ItemValue)
+			{
+				const FInventorySlot TempHolder = TempArray[n];
+				TempArray[n] = TempArray[n+1];
+				TempArray[n+1] = TempHolder;
+			}
+		}
+	}
+	
+	RepopulateMap(TempArray);
+	
+	FireInventoryChanged();
 }
 
 // Debug funcs

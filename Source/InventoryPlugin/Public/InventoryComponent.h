@@ -84,9 +84,20 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
 	void SortByItemType();
 	
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	void SortByTypeOld();
+	
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	void SortByTypeNew();
+	
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	void SortByValue();
+	
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	void SortByStackSize();
+	
 	void RepopulateMap(TArray<FInventorySlot>& SortedArray);
 	
-
 	/*UFUNCTION()
 	void InstantiateDroppedObject(FName Row, UDataTable* Table);*/
 	
