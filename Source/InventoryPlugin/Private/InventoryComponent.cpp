@@ -362,7 +362,7 @@ bool UInventoryComponent::RemoveItemFromInventoryMap(int IntegerKey)
 	bool itemNotUnique = false;
 	
 	/* 
-	 * Checking if the item is the only one of its type before removing it, bc if so, we will need to decremenet 
+	 * Checking if the item is the only one of its type before removing it, bc if so, we will need to decrement
 	 * NumTypesStored
 	 */
 	for (auto& Element : InventoryMap)
@@ -379,10 +379,41 @@ bool UInventoryComponent::RemoveItemFromInventoryMap(int IntegerKey)
 		NumTypesStored--;	
 	}
 	
+	/* Spawning actor to represent dropped item with correct data */
+	FDataTableRowHandle Handle = ItemToRemove->Handle;
+	int Quantity = ItemToRemove->Quantity;
+	
+	if (TObjectPtr<AItemActor> ItemDrop = SpawnDroppedItem())
+	{
+		ItemDrop->ItemRowHandle = Handle;
+		ItemDrop->CurrentStack = Quantity;
+		
+		ItemDrop->SetMeshFromData(ItemDrop->ItemRowHandle);
+	}
+	else
+	{
+		DebugPrintAMessage("The Item did not spawn correctly (nullptr)");
+	}
+	
 	InventoryMap.Remove(IntegerKey);
 	
 	return true;
 }
+
+TObjectPtr<AItemActor> UInventoryComponent::SpawnDroppedItem()
+{
+	FRotator Rotation = FRotator::ZeroRotator;
+	FVector Location(0.0f, 0.0f, 0.0f);
+	
+	FActorSpawnParameters SpawnInfo;
+	
+	TObjectPtr<AItemActor> ItemActor = GetWorld()->SpawnActor<AItemActor>(Location, Rotation, SpawnInfo);
+	
+	return ItemActor;
+}
+
+
+
 
 
 void UInventoryComponent::SortByTypeOld()
@@ -600,6 +631,13 @@ void UInventoryComponent::SortByValue()
 	
 	FireInventoryChanged();
 }
+
+// UI funcs
+
+/*void UInventoryComponent::OnClickAttempt()
+{
+	
+}*/
 
 // Debug funcs
 

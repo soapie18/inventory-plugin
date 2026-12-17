@@ -42,3 +42,12 @@ void AItemActor::Tick(float DeltaTime)
 
 }
 
+void AItemActor::SetMeshFromData(FDataTableRowHandle Handle)
+{
+	FItemRowData* Data = Handle.GetRow<FItemRowData>(TEXT("Retrieving Data from Handle"));
+	if (Data)
+	{
+		StaticMesh->SetStaticMesh(Data->ItemMesh);
+	}
+}
+

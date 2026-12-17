@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "ItemRowData.h"
+#include "ItemActor.h"
 #include "Engine/DataTable.h"
 #include "InventoryComponent.generated.h"
 
@@ -82,13 +83,10 @@ public:
 	bool RemoveItemFromInventoryMap(int Index);
 
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
-	void SortByItemType();
-	
-	UFUNCTION(BlueprintCallable, Category = "Inventory")
 	void SortByTypeOld();
 	
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
-	void SortByTypeNew();
+	void SortByItemType();
 	
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
 	void SortByValue();
@@ -98,8 +96,10 @@ public:
 	
 	void RepopulateMap(TArray<FInventorySlot>& SortedArray);
 	
-	/*UFUNCTION()
-	void InstantiateDroppedObject(FName Row, UDataTable* Table);*/
+	/*UFUNCTION(BlueprintCallable, Category = "Inventory")
+	void OnClickAttempt();*/
+	
+	TObjectPtr<AItemActor> SpawnDroppedItem();
 	
 	// Debugger funcs
 	UFUNCTION( BlueprintCallable, Category = "Inventory" )

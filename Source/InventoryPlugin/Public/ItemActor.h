@@ -40,7 +40,9 @@ public:
 
 	UPROPERTY(BlueprintReadWrite, VisibleAnywhere, Category = "Default")
 	TObjectPtr<UStaticMeshComponent> StaticMesh = nullptr;
-
+	
+	UFUNCTION(BlueprintCallable, Category = "Item")
+	void SetMeshFromData(FDataTableRowHandle Handle);
 
 private:
 	
