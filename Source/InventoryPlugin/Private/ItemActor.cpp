@@ -1,6 +1,9 @@
 // Fill out your copyright notice in the Description page of Project Settings.
-
+#include "InventoryComponent.h"
 #include "ItemActor.h"
+
+
+
 
 // Sets default values
 AItemActor::AItemActor()
@@ -18,7 +21,9 @@ AItemActor::AItemActor()
 	Box->SetBoxExtent(FVector(64, 64, 64));
 	Box->SetGenerateOverlapEvents(true);
 	Box->SetupAttachment(RootComponent);
-
+	Box->OnComponentBeginOverlap.AddDynamic(this, &AItemActor::OnItemPickupOverlap);
+	
+	SetMeshFromHandle(ItemRowHandle);
 }
 
 // Called when the game starts or when spawned
@@ -28,11 +33,13 @@ void AItemActor::BeginPlay()
 	
 	FItemRowData* RowData = ItemRowHandle.GetRow<FItemRowData>(TEXT("Item Lookup"));
 
-	if (RowData != nullptr)
+	if (RowData)
 	{
 		MaxStackQuantity = RowData->MaxStackHeight;
 
-		CurrentStack = rand() % (MaxStackQuantity - 1 + 1) + 1;
+		SetStackSize(rand() % (MaxStackQuantity - 1 + 1) + 1);
+		
+		SetMeshFromData(RowData);
 	}
 }
  
@@ -43,12 +50,52 @@ void AItemActor::Tick(float DeltaTime)
 
 }
 
-void AItemActor::SetMeshFromData(FDataTableRowHandle Handle)
+void AItemActor::SetMeshFromHandle(FDataTableRowHandle Handle)
 {
 	FItemRowData* Data = Handle.GetRow<FItemRowData>(TEXT("Retrieving Data from Handle"));
+	
 	if (Data)
 	{
 		StaticMesh->SetStaticMesh(Data->ItemMesh);
+	}
+}
+
+void AItemActor::SetMeshFromData(FItemRowData* Data)
+{
+	if (Data)
+	{
+		StaticMesh->SetStaticMesh(Data->ItemMesh);
+	}
+}
+
+void AItemActor::SetStackSize(int Quantity)
+{
+	if (Quantity <= MaxStackQuantity)
+	{
+		CurrentStack = Quantity;
+	}
+	else
+	{
+		CurrentStack = 0;
+	}
+}
+
+void AItemActor::OnItemPickupOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComponent, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+{
+	GEngine->AddOnScreenDebugMessage(INDEX_NONE, 1.0f, FColor::Magenta, TEXT("An item has been overlapped"));
+	
+	auto InvComp = OtherActor->GetComponentByClass<UInventoryComponent>();
+	
+	if (InvComp)
+	{
+		if (InvComp->AddItemToInventoryMap(ItemRowHandle, CurrentStack))
+		{
+			this->Destroy();
+		}
+	}
+	else
+	{
+		GEngine->AddOnScreenDebugMessage(INDEX_NONE, 1.0f, FColor::Magenta, TEXT("The overlapping actor did not have an inventory component"));
 	}
 }
 

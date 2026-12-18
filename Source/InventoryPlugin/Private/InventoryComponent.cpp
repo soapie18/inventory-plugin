@@ -1,5 +1,5 @@
 // Fill out your copyright notice in the Description page of Project Settings.
-
+#include "ItemActor.h"
 #include "InventoryComponent.h"
 
 
@@ -337,8 +337,6 @@ bool UInventoryComponent::AddItemToInventoryMap(const FDataTableRowHandle& ItemH
 
 }
 
-//TODO: Upgrade with quanitity to drop once i have a way to actually get player to input this value in UI side (slider), deduct quantity from stack or drop whole stack depending on input val
-//for 'drop all' on context menu
 bool UInventoryComponent::RemoveItemFromInventoryMap(int IntegerKey)
 {
 	auto ItemToRemove = InventoryMap.Find(IntegerKey);
@@ -369,17 +367,12 @@ bool UInventoryComponent::RemoveItemFromInventoryMap(int IntegerKey)
 	}
 	
 	/* Spawning actor to represent dropped item with correct data */
-	FDataTableRowHandle Handle = ItemToRemove->Handle;
-	int Quantity = ItemToRemove->Quantity;
-	
 	if (TObjectPtr<AItemActor> ItemDrop = SpawnDroppedItem())
 	{
-		ItemDrop->ItemRowHandle = Handle;
-		ItemDrop->CurrentStack = Quantity;
+		ItemDrop->ItemRowHandle = ItemToRemove->Handle;
+		ItemDrop->SetStackSize(ItemToRemove->Quantity);
 	
-		ItemDrop->Box->SetGenerateOverlapEvents(true);
-	
-		ItemDrop->SetMeshFromData(ItemDrop->ItemRowHandle);
+		ItemDrop->SetMeshFromHandle(ItemDrop->ItemRowHandle);
 	}
 	else
 	{
@@ -545,88 +538,94 @@ void UInventoryComponent::SortByItemType()
 /* Simple bubble sort function to sort items in descending stack size order */
 void UInventoryComponent::SortByStackSize()
 {
-	DebugPrintAMessage("Sorting by stack size");
-	
-	TArray <FInventorySlot> TempArray;
-	/* Ensures only 1 resize will occur as I add to this array */
-	TempArray.Reserve(InventoryMap.Num());
-	
-	/* Make a copy of the inventory in TArray form */
-	for(auto& Element : InventoryMap)
+	if (InventoryMap.Num() > 1)
 	{
-		TempArray.Add(Element.Value);
-	}
+		DebugPrintAMessage("Sorting by stack size");
 		
-	/* Leaves slack, avoids resize */
-	InventoryMap.Reset();
+		TArray <FInventorySlot> TempArray;
+		/* Ensures only 1 resize will occur as I add to this array */
+		TempArray.Reserve(InventoryMap.Num());
 	
-	FInventorySlot TempHolder;
-
-	/* Don't need to check the last one, lowest will naturally gravitate to end */
-	for (int i = 0; i < TempArray.Num() - 1; i++)
-	{
-		/* Don't need to check against the last one, don't need to check against any to the end that are already sorted */
-		for (int n = 0; n < TempArray.Num() - i - 1; n++)
+		/* Make a copy of the inventory in TArray form */
+		for(auto& Element : InventoryMap)
 		{
-			/* Sorting in descending order */
-			if (TempArray[n].Quantity < TempArray[n+1].Quantity)
+			TempArray.Add(Element.Value);
+		}
+		
+		/* Leaves slack there, avoids resize */
+		InventoryMap.Reset();
+		
+		FInventorySlot TempHolder;
+	
+		/* Don't need to check the last one, lowest will naturally gravitate to end */
+		for (int i = 0; i < TempArray.Num() - 1; i++)
+		{
+			/* Don't need to check against the last one, don't need to check against any to the end that are already sorted */
+			for (int n = 0; n < TempArray.Num() - i - 1; n++)
 			{
-				TempHolder = TempArray[n];
-				TempArray[n] = TempArray[n+1];
-				TempArray[n+1] = TempHolder;
+				/* Sorting in descending order */
+				if (TempArray[n].Quantity < TempArray[n+1].Quantity)
+				{
+					TempHolder = TempArray[n];
+					TempArray[n] = TempArray[n+1];
+					TempArray[n+1] = TempHolder;
+				}
 			}
 		}
+	
+		RepopulateMap(TempArray);
+	
+		FireInventoryChanged();
 	}
 	
-	RepopulateMap(TempArray);
-	
-	FireInventoryChanged();
 }
 
 
 void UInventoryComponent::SortByValue()
 {
-	DebugPrintAMessage("Sorting by value");
-	
-	TArray <FInventorySlot> TempArray;
-	/* Ensures only 1 resize will occur as I add to this array */
-	TempArray.Reserve(InventoryMap.Num());
-	
-	/* Make a copy of the inventory in TArray form */
-	for(auto& Element : InventoryMap)
+	if (NumTypesStored > 1 && InventoryMap.Num() > 1)
 	{
-		TempArray.Add(Element.Value);
-	}
-		
-	/* Leaves slack, avoids resize */
-	InventoryMap.Reset();
+		DebugPrintAMessage("Sorting by value");
 	
-	FInventorySlot TempHolder;
+		TArray <FInventorySlot> TempArray;
+		/* Ensures only 1 resize will occur as I add to this array */
+		TempArray.Reserve(InventoryMap.Num());
 	
-	/* Don't need to check the last one, lowest will naturally gravitate to end */
-	for (int i = 0; i < TempArray.Num() - 1; i++)
-	{
-		/* Don't want to check against the last one for index safety, don't need to check against any to the end that 
-		 * are already sorted */
-		for (int n = 0; n < TempArray.Num() - i - 1; n++)
+		/* Make a copy of the inventory in TArray form */
+		for(auto& Element : InventoryMap)
 		{
-			/* Sorting in descending order */
-			if (TempArray[n].Data->ItemValue < TempArray[n+1].Data->ItemValue)
+			TempArray.Add(Element.Value);
+		}
+		
+		/* Leaves slack, avoids resize */
+		InventoryMap.Reset();
+	
+		FInventorySlot TempHolder;
+	
+		/* Don't need to check the last one, lowest will naturally gravitate to end */
+		for (int i = 0; i < TempArray.Num() - 1; i++)
+		{
+			/* Don't want to check against the last one for index safety, don't need to check against any to the end that 
+			 * are already sorted */
+			for (int n = 0; n < TempArray.Num() - i - 1; n++)
 			{
-				DebugPrintAMessage("Made it to the swapping part");
+				/* Sorting in descending order */
+				if (TempArray[n].Data->ItemValue < TempArray[n+1].Data->ItemValue)
+				{
+					DebugPrintAMessage("Made it to the swapping part");
 				
-				TempHolder = TempArray[n];
-				TempArray[n] = TempArray[n+1];
-				TempArray[n+1] = TempHolder;
+					TempHolder = TempArray[n];
+					TempArray[n] = TempArray[n+1];
+					TempArray[n+1] = TempHolder;
+				}
 			}
 		}
+	
+		RepopulateMap(TempArray);
+	
+		FireInventoryChanged();
 	}
-	
-	RepopulateMap(TempArray);
-	
-	FireInventoryChanged();
 }
-
 
 // Debug funcs
 

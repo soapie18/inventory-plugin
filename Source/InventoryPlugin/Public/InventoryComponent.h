@@ -5,10 +5,10 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "ItemRowData.h"
-#include "ItemActor.h"
 #include "Engine/DataTable.h"
 #include "InventoryComponent.generated.h"
 
+class AItemActor;
 
 // Delegates
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnInventoryChanged);

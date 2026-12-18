@@ -9,7 +9,7 @@
 #include "ItemRowData.h"
 #include "ItemActor.generated.h"
 
-
+class UInventoryComponent;
 
 UCLASS()
 class INVENTORYPLUGIN_API AItemActor : public AActor
@@ -42,10 +42,18 @@ public:
 	TObjectPtr<UStaticMeshComponent> StaticMesh = nullptr;
 	
 	UFUNCTION(BlueprintCallable, Category = "Item")
-	void SetMeshFromData(FDataTableRowHandle Handle);
+	void SetMeshFromHandle(FDataTableRowHandle Handle);
+	
+	void SetMeshFromData(FItemRowData* Data);
 
 	UPROPERTY(VisibleAnywhere, Category = "Default")
 	TObjectPtr<UBoxComponent> Box = nullptr;
+	
+	UFUNCTION(BlueprintCallable, Category = "Item")
+	void SetStackSize(int Quantity);
+	
+	UFUNCTION()
+	void OnItemPickupOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComponent, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 
 private:
 	
