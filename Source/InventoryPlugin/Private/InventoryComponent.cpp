@@ -370,7 +370,7 @@ bool UInventoryComponent::RemoveItemFromInventoryMap(int IntegerKey)
 	if (TObjectPtr<AItemActor> ItemDrop = SpawnDroppedItem())
 	{
 		ItemDrop->ItemRowHandle = ItemToRemove->Handle;
-		ItemDrop->SetStackSize(ItemToRemove->Quantity);
+		ItemDrop->CurrentStack = ItemToRemove->Quantity;
 	
 		ItemDrop->SetMeshFromHandle(ItemDrop->ItemRowHandle);
 	}
