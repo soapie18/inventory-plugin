@@ -39,6 +39,9 @@ public:
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float ValueOfItem;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FText DescriptionText;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TObjectPtr<UTexture2D> Icon = nullptr;
@@ -82,6 +85,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
 	bool RemoveItemFromInventoryMap(int Index);
 
+	/* Deprectaed - keeping for video purposes */
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
 	void SortByTypeOld();
 	
@@ -96,10 +100,9 @@ public:
 	
 	void RepopulateMap(TArray<FInventorySlot>& SortedArray);
 	
-	/*UFUNCTION(BlueprintCallable, Category = "Inventory")
-	void OnClickAttempt();*/
-	
 	TObjectPtr<AItemActor> SpawnDroppedItem();
+
+	float RandomiseDropDistance();
 	
 	// Debugger funcs
 	UFUNCTION( BlueprintCallable, Category = "Inventory" )
@@ -142,7 +145,6 @@ private:
 	TMap<int, FInventorySlot> InventoryMap {};
 	
 	// Variables
-	float NetInventoryValue;
 	
 	UPROPERTY(EditAnywhere, Category = "Inventory Details")
 	int MaxInventorySlots;
@@ -150,9 +152,16 @@ private:
 	bool AllSlotsFilled = false;
 	
 	int NumTypesStored = 0;
-	
+
+	/* Do not allow modification, keep to safe distance from potential overlap to avoid crash */
+	float MinDropDistance = 200;
+
 public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory Details")
 	FText InventoryName;
+
+	/* This is corrected in constructor if changed to be below Min */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float MaxDropDistance = 250;
 	
 };

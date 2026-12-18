@@ -12,6 +12,11 @@ UInventoryComponent::UInventoryComponent()
 	PrimaryComponentTick.bCanEverTick = true;
 
 	MaxInventorySlots = 10.0f;
+
+	if (MaxDropDistance <= MinDropDistance)
+	{
+		MaxDropDistance = MinDropDistance + 10;
+	}
 }
 
 
@@ -72,27 +77,9 @@ float UInventoryComponent::GetCurrentInventoryValue()
 {
 	float TotalValue = 0;
 
-	for (int i = 0; i < MaxInventorySlots - 1; i++)
+	for (auto& MapSlot : InventoryMap)
 	{
-		FInventorySlot* MapSlotPtr = InventoryMap.Find(i);
-
-		if (MapSlotPtr == nullptr)
-		{
-			continue;
-		}
-
-		auto MapSlot = *MapSlotPtr;
-
-
-		const FItemRowData* SlotData = GetHandleData(MapSlot.Handle);
-
-		if (SlotData == nullptr)
-		{
-			DebugPrintAMessage("Current Value Calculation found a null ptr");
-			continue;
-		}
-		
-		TotalValue += SlotData->ItemValue * MapSlot.Quantity;
+		TotalValue += MapSlot.Value.Data->ItemValue* MapSlot.Value.Quantity;
 	}
 
 	return TotalValue;
@@ -115,6 +102,7 @@ const FSlotDisplayData UInventoryComponent::GetDataForUIDisplay(const FDataTable
 		SlotOutputNull.DisplayName = FText::GetEmpty();
 		SlotOutputNull.ValueOfItem = 0;
 		SlotOutputNull.Icon = nullptr;
+		SlotOutputNull.DescriptionText = FText::GetEmpty();
 		return SlotOutputNull;
 	}
 	
@@ -122,6 +110,7 @@ const FSlotDisplayData UInventoryComponent::GetDataForUIDisplay(const FDataTable
 	SlotOutput.DisplayName = Data->ItemDisplayName;
 	SlotOutput.ValueOfItem = Data->ItemValue;
 	SlotOutput.Icon = Data->ItemIcon;
+	SlotOutput.DescriptionText = Data->ItemDescriptionText;
 	return SlotOutput;	
 }
 
@@ -387,7 +376,9 @@ bool UInventoryComponent::RemoveItemFromInventoryMap(int IntegerKey)
 	{
 		ItemDrop->ItemRowHandle = Handle;
 		ItemDrop->CurrentStack = Quantity;
-		
+	
+		ItemDrop->Box->SetGenerateOverlapEvents(true);
+	
 		ItemDrop->SetMeshFromData(ItemDrop->ItemRowHandle);
 	}
 	else
@@ -403,8 +394,7 @@ bool UInventoryComponent::RemoveItemFromInventoryMap(int IntegerKey)
 TObjectPtr<AItemActor> UInventoryComponent::SpawnDroppedItem()
 {
 	FRotator Rotation = FRotator::ZeroRotator;
-	FVector Location(0.0f, 0.0f, 0.0f);
-	
+	FVector Location = (GetOwner()->GetRootComponent()->GetForwardVector() * RandomiseDropDistance()) + (GetOwner()->GetActorLocation());
 	FActorSpawnParameters SpawnInfo;
 	
 	TObjectPtr<AItemActor> ItemActor = GetWorld()->SpawnActor<AItemActor>(Location, Rotation, SpawnInfo);
@@ -412,7 +402,12 @@ TObjectPtr<AItemActor> UInventoryComponent::SpawnDroppedItem()
 	return ItemActor;
 }
 
+float UInventoryComponent::RandomiseDropDistance()
+{
+	float DropDistance = FMath::RandRange(MinDropDistance, MaxDropDistance);
 
+	return DropDistance;
+}
 
 
 
@@ -632,12 +627,6 @@ void UInventoryComponent::SortByValue()
 	FireInventoryChanged();
 }
 
-// UI funcs
-
-/*void UInventoryComponent::OnClickAttempt()
-{
-	
-}*/
 
 // Debug funcs
 

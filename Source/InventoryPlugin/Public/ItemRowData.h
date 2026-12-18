@@ -17,16 +17,21 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FText ItemDisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FText ItemDescriptionText;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float ItemValue;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	float MaxStackHeight;
+	int MaxStackHeight = 1;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TObjectPtr<UTexture2D> ItemIcon = nullptr;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TObjectPtr<UStaticMesh> ItemMesh = nullptr;
+
+	
 };

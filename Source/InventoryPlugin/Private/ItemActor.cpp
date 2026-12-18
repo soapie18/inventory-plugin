@@ -31,6 +31,7 @@ void AItemActor::BeginPlay()
 	if (RowData != nullptr)
 	{
 		MaxStackQuantity = RowData->MaxStackHeight;
+
 		CurrentStack = rand() % (MaxStackQuantity - 1 + 1) + 1;
 	}
 }

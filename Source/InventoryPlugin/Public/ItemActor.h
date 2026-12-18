@@ -44,10 +44,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Item")
 	void SetMeshFromData(FDataTableRowHandle Handle);
 
-private:
-	
 	UPROPERTY(VisibleAnywhere, Category = "Default")
 	TObjectPtr<UBoxComponent> Box = nullptr;
+
+private:
+	
+	
 
 
 };
