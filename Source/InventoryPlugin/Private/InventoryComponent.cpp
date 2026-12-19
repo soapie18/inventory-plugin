@@ -11,8 +11,6 @@ UInventoryComponent::UInventoryComponent()
 	// off to improve performance if you don't need them.
 	PrimaryComponentTick.bCanEverTick = true;
 
-	MaxInventorySlots = 10.0f;
-
 	if (MaxDropDistance <= MinDropDistance)
 	{
 		MaxDropDistance = MinDropDistance + 10;
@@ -79,7 +77,7 @@ float UInventoryComponent::GetCurrentInventoryValue()
 
 	for (auto& MapSlot : InventoryMap)
 	{
-		TotalValue += MapSlot.Value.Data->ItemValue* MapSlot.Value.Quantity;
+		TotalValue += MapSlot.Value.Data->ItemValue * MapSlot.Value.Quantity;
 	}
 
 	return TotalValue;

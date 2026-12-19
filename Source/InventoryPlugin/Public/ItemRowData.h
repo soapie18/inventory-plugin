@@ -3,7 +3,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "EItemCategory.h"
 #include "ItemRowData.generated.h"
 
 USTRUCT(BlueprintType, Blueprintable)
