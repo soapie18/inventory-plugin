@@ -36,10 +36,10 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Item Details")
 	int MaxStackQuantity = 0;
 
-	UPROPERTY(BlueprintReadWrite, Category = "Item Details")
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "Item Details")
 	int CurrentStack = 0;
 	
-	UPROPERTY()
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "Item Details")
 	bool bStackSizeOverridden = false;
 
 	UPROPERTY(BlueprintReadWrite, VisibleAnywhere, Category = "Default")

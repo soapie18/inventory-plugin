@@ -38,9 +38,9 @@ void AItemActor::BeginPlay()
 		MaxStackQuantity = RowData->MaxStackHeight;
 
 		SetStackSize(rand() % (MaxStackQuantity - 1 + 1) + 1);
-		
-		SetMeshFromData(RowData);
 	}
+	
+	SetMeshFromData(RowData);
 }
  
 // Called every frame
