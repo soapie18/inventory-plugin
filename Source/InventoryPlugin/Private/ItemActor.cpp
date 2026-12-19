@@ -23,7 +23,6 @@ AItemActor::AItemActor()
 	Box->SetupAttachment(RootComponent);
 	Box->OnComponentBeginOverlap.AddDynamic(this, &AItemActor::OnItemPickupOverlap);
 	
-	UE_LOG(LogTemp, Warning, TEXT("The current stack on the item is: %d"), CurrentStack);
 }
 
 
@@ -42,8 +41,6 @@ void AItemActor::BeginPlay()
 		
 		SetMeshFromData(RowData);
 	}
-	
-	UE_LOG(LogTemp, Warning, TEXT("The current stack on the item is: %d"), CurrentStack);
 }
  
 // Called every frame

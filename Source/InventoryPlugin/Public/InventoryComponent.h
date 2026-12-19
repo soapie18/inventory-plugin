@@ -83,7 +83,10 @@ public:
 	bool AddItemToInventoryMap(const FDataTableRowHandle& ItemHandle, int QuantityToAdd);
 
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
-	bool RemoveItemFromInventoryMap(int Index);
+	bool RemoveItemFromInventoryMap(int IntegerKey);
+	
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	bool RemoveQuantityOfItem(int IntegerKey, int QuantityToRemove);
 
 	/* Deprectaed - keeping for video purposes */
 	UFUNCTION(BlueprintCallable, Category = "Inventory")

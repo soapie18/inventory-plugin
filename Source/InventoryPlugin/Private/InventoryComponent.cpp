@@ -337,6 +337,47 @@ bool UInventoryComponent::AddItemToInventoryMap(const FDataTableRowHandle& ItemH
 
 }
 
+bool UInventoryComponent::RemoveQuantityOfItem(int IntegerKey, int QuantityToRemove)
+{
+    if (QuantityToRemove < 1)
+    {
+    	return false;
+    }
+
+	auto ItemToRemove = InventoryMap.Find(IntegerKey);
+	
+	if (ItemToRemove == nullptr)
+	{
+		return false;
+	}
+	
+	/* Check if player has tried to drop all */
+	if (QuantityToRemove == ItemToRemove->Quantity)
+	{
+		return RemoveItemFromInventoryMap(IntegerKey);
+	}
+	
+	/* Otherwise decrement the selected stack by the requested amount and drop that amount it in the world */
+	ItemToRemove->Quantity -= QuantityToRemove;
+	
+	/* Spawning actor to represent dropped item with correct data */
+	if (TObjectPtr<AItemActor> ItemDrop = SpawnDroppedItem())
+	{
+		ItemDrop->bStackSizeOverridden = true;
+		ItemDrop->CurrentStack = QuantityToRemove;
+		
+		ItemDrop->ItemRowHandle = ItemToRemove->Handle;
+		ItemDrop->SetMeshFromHandle(ItemDrop->ItemRowHandle);
+	}
+	else
+	{
+		DebugPrintAMessage("The Item did not spawn correctly (nullptr)");
+	}
+	
+	return true;
+	
+}
+
 bool UInventoryComponent::RemoveItemFromInventoryMap(int IntegerKey)
 {
 	auto ItemToRemove = InventoryMap.Find(IntegerKey);
@@ -352,6 +393,7 @@ bool UInventoryComponent::RemoveItemFromInventoryMap(int IntegerKey)
 	 * Checking if the item is the only one of its type before removing it, bc if so, we will need to decrement
 	 * NumTypesStored
 	 */
+	
 	for (auto& Element : InventoryMap)
 	{
 		if (ItemToRemove->Data->ItemID == Element.Value.Data->ItemID)
@@ -369,14 +411,11 @@ bool UInventoryComponent::RemoveItemFromInventoryMap(int IntegerKey)
 	/* Spawning actor to represent dropped item with correct data */
 	if (TObjectPtr<AItemActor> ItemDrop = SpawnDroppedItem())
 	{
-		ItemDrop->ItemRowHandle = ItemToRemove->Handle;
 		ItemDrop->bStackSizeOverridden = true;
 		ItemDrop->CurrentStack = ItemToRemove->Quantity;
 		
-		UE_LOG(LogTemp, Warning, TEXT("Setting current stack on the item to: %d"), ItemToRemove->Quantity);
-	
+		ItemDrop->ItemRowHandle = ItemToRemove->Handle;
 		ItemDrop->SetMeshFromHandle(ItemDrop->ItemRowHandle);
-		
 	}
 	else
 	{
