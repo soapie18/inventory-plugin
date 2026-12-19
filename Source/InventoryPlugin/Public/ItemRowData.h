@@ -22,7 +22,7 @@ public:
 	FText ItemDescriptionText;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	float ItemValue;
+	float ItemValue = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int MaxStackHeight = 1;

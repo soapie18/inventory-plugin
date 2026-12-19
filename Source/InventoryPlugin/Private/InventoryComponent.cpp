@@ -370,9 +370,13 @@ bool UInventoryComponent::RemoveItemFromInventoryMap(int IntegerKey)
 	if (TObjectPtr<AItemActor> ItemDrop = SpawnDroppedItem())
 	{
 		ItemDrop->ItemRowHandle = ItemToRemove->Handle;
+		ItemDrop->bStackSizeOverridden = true;
 		ItemDrop->CurrentStack = ItemToRemove->Quantity;
+		
+		UE_LOG(LogTemp, Warning, TEXT("Setting current stack on the item to: %d"), ItemToRemove->Quantity);
 	
 		ItemDrop->SetMeshFromHandle(ItemDrop->ItemRowHandle);
+		
 	}
 	else
 	{

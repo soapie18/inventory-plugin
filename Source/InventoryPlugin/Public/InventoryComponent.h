@@ -38,7 +38,7 @@ public:
 	FText DisplayName;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	float ValueOfItem;
+	float ValueOfItem = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FText DescriptionText;

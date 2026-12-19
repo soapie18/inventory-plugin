@@ -23,8 +23,9 @@ AItemActor::AItemActor()
 	Box->SetupAttachment(RootComponent);
 	Box->OnComponentBeginOverlap.AddDynamic(this, &AItemActor::OnItemPickupOverlap);
 	
-	SetMeshFromHandle(ItemRowHandle);
+	UE_LOG(LogTemp, Warning, TEXT("The current stack on the item is: %d"), CurrentStack);
 }
+
 
 // Called when the game starts or when spawned
 void AItemActor::BeginPlay()
@@ -33,7 +34,7 @@ void AItemActor::BeginPlay()
 	
 	FItemRowData* RowData = ItemRowHandle.GetRow<FItemRowData>(TEXT("Item Lookup"));
 
-	if (RowData)
+	if (RowData && !bStackSizeOverridden)
 	{
 		MaxStackQuantity = RowData->MaxStackHeight;
 
@@ -41,6 +42,8 @@ void AItemActor::BeginPlay()
 		
 		SetMeshFromData(RowData);
 	}
+	
+	UE_LOG(LogTemp, Warning, TEXT("The current stack on the item is: %d"), CurrentStack);
 }
  
 // Called every frame

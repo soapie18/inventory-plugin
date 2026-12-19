@@ -19,6 +19,7 @@ class INVENTORYPLUGIN_API AItemActor : public AActor
 public:	
 	// Sets default values for this actor's properties
 	AItemActor();
+	
 
 protected:
 	// Called when the game starts or when spawned
@@ -37,6 +38,9 @@ public:
 
 	UPROPERTY(BlueprintReadWrite, Category = "Item Details")
 	int CurrentStack = 0;
+	
+	UPROPERTY()
+	bool bStackSizeOverridden = false;
 
 	UPROPERTY(BlueprintReadWrite, VisibleAnywhere, Category = "Default")
 	TObjectPtr<UStaticMeshComponent> StaticMesh = nullptr;
