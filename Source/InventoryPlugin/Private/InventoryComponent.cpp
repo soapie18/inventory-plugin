@@ -529,6 +529,7 @@ void UInventoryComponent::SortByItemType()
 		{
 			FString TypeToCompare = TempArray[0].Data->ItemID;
 			TArray<int> IndexesToSort;
+			TArray<FInventorySlot> Matches;
 			
 			/* Go through the entire array and find matches, add their indexes to an array of ints */
 			for(int n = 0; n < TempArray.Num(); n++)
@@ -536,18 +537,10 @@ void UInventoryComponent::SortByItemType()
 				if (TempArray[n].Data->ItemID == TypeToCompare)
 				{
 					IndexesToSort.Add(n);
+					Matches.Add(TempArray[n]);
 				}
 			}
-		
-			/* Using the indexes found earlier to be matches, create an array of slots that we will chuck on the end of
-			 * TempArray after removing all relevant matches from their respective positions in the TempArray */
-			TArray<FInventorySlot> Matches;
 			
-			for (auto& StoredIndex : IndexesToSort)
-			{
-				Matches.Add(TempArray[StoredIndex]);
-			}
-		
 			/* After each element is removed, the entire array contents after it shift down to fill the gap therefore 
 			 * changing what is at each index. Therefore, we want to RemoveAt whatever index was next stored in IndexesToSort,
 			 * and we want to offset this stored number that would be correct before any shifting, by the amount of positions

@@ -528,22 +528,18 @@ void USlotbasedInventory::SortByItemType()
 			FString TypeToCompare = TempArray[0].Data->ItemID;
 			TArray<int> IndexesToSort;
 			
+			/* Create an array of slots that we will chuck on the end of TempArray after removing all relevant matches 
+			 * from their respective positions in the TempArray */
+			TArray<FInventorySlotData> Matches;
+			
 			/* Go through the entire array and find matches, add their indexes to an array of ints */
 			for(int n = 0; n < TempArray.Num(); n++)
 			{
 				if (TempArray[n].Data->ItemID == TypeToCompare)
 				{
 					IndexesToSort.Add(n);
+					Matches.Add(TempArray[n]);
 				}
-			}
-		
-			/* Using the indexes found earlier to be matches, create an array of slots that we will chuck on the end of
-			 * TempArray after removing all relevant matches from their respective positions in the TempArray */
-			TArray<FInventorySlotData> Matches;
-			
-			for (auto& StoredIndex : IndexesToSort)
-			{
-				Matches.Add(TempArray[StoredIndex]);
 			}
 		
 			/* After each element is removed, the entire array contents after it shift down to fill the gap therefore 
